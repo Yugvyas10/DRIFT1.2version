@@ -60,9 +60,9 @@ Nothing had moved on the PRs since 2026-10-10, but `pnpm audit --prod` on `deplo
 
 ### 3b. 2026-12-08: images and `cross-spawn`
 
-- **The Images run of 2026-11-21 failed** (run 44930539643): ghcr.io answered `denied` when the `drift-platform` manifest was pushed, after every layer had uploaded. An anonymous query shows `yugvyas10/drift-platform` exists as a public package with no tags, and `drift-redis` doesn't exist. The likely cause is that the package was created without write access for this repository's workflow. Fix on GitHub (Yug): package settings → Manage Actions access → add `Yugvyas10/DRIFT1.2version` with Write, then re-run the workflow. **Or** build in Azure Container Registry (`docs/modules/infra.md`, step 1), which P4 can do alone.
+- **The Images run of 2026-11-21 failed** (run 44930539643): ghcr.io answered `denied` when the `drift-platform` manifest was pushed, after every layer had uploaded. An anonymous query shows `yugvyas10/drift-platform` exists as a public package with no tags, and `drift-redis` doesn't exist. The likely cause is that the package was created without write access for this repository's workflow. Fix on GitHub (Yug): package settings → Manage Actions access → add `Yugvyas10/DRIFT1.2version` with Write, then re-run the workflow. **Resolved the same day:** tag `images-azure-2` at `15fdd45` (run 48094987611) published both images, and both are public: `ghcr.io/yugvyas10/drift-platform:15fdd455ae671438e6771caf45d9e5fb441eaaa7` and `drift-redis` with the same tag. No registry login is needed. Azure Container Registry isn't an option either way: ACR Tasks (`az acr build`) are paused on Azure for Students.
 - **`cross-spawn` 7.1.2** (from M5 up; three Windows-only command-injection advisories, 1 critical and 2 high, published 2026-11-28), fixed in `4dbbf4e` on M5 and merged up to `deploy`; every branch passes the full check and audits clean.
-- **The Redis Dockerfile** no longer uses `COPY --chmod`, which needs BuildKit, so `az acr build` can build it.
+- **The Redis Dockerfile** no longer uses `COPY --chmod` (BuildKit-only), so any Docker builder can build it.
 
 ## 4. Open decisions (P4 to answer)
 
