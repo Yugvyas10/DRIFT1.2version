@@ -1,4 +1,4 @@
-# Handoff: hosting and deployment state (as of 2026-11-21)
+# Handoff: hosting and deployment state (as of 2026-12-08)
 
 What is decided and committed lives in [ADR-0008](../adr/0008-hosting.md), [ADR-0009](../adr/0009-azure-container-apps.md) and the deploy guide in [`docs/modules/infra.md`](../modules/infra.md). This note holds what is **not** in those files: the state of the accounts, open decisions, the dependency fixes of 2026-10-10 and 2026-11-21, and the facts gathered while choosing a host. It contains no secrets.
 
@@ -57,6 +57,12 @@ Nothing had moved on the PRs since 2026-10-10, but `pnpm audit --prod` on `deplo
 - **Next.js 16.3 → 16.4 is a minor upgrade.** Its release notes list features, not breaking changes; the full check (typecheck, lint, unit tests, `next build`) passed on every branch. The integration and end-to-end tests run in CI.
 - **What each branch changed** compared with GitHub: only `apps/web/package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and from M4 up `packages/github-action/dist/index.js`. `pnpm audit --prod` on `deploy` reports no known vulnerabilities at any severity.
 - **Remove the `effect` override** once Prisma ships a `@prisma/config` with `effect` ≥3.22.1.
+
+### 3b. 2026-12-08: images and `cross-spawn`
+
+- **The Images run of 2026-11-21 failed** (run 44930539643): ghcr.io answered `denied` when the `drift-platform` manifest was pushed, after every layer had uploaded. An anonymous query shows `yugvyas10/drift-platform` exists as a public package with no tags, and `drift-redis` doesn't exist. The likely cause is that the package was created without write access for this repository's workflow. Fix on GitHub (Yug): package settings → Manage Actions access → add `Yugvyas10/DRIFT1.2version` with Write, then re-run the workflow. **Or** build in Azure Container Registry (`docs/modules/infra.md`, step 1), which P4 can do alone.
+- **`cross-spawn` 7.1.2** (from M5 up; three Windows-only command-injection advisories, 1 critical and 2 high, published 2026-11-28), fixed in `4dbbf4e` on M5 and merged up to `deploy`; every branch passes the full check and audits clean.
+- **The Redis Dockerfile** no longer uses `COPY --chmod`, which needs BuildKit, so `az acr build` can build it.
 
 ## 4. Open decisions (P4 to answer)
 

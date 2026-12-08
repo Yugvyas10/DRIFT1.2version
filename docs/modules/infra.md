@@ -59,6 +59,21 @@ Run the commands either in **Azure Cloud Shell** (Bash, in the browser: nothing 
    git tag images-azure-1 && git push origin images-azure-1
    ```
 
+   **Or build them in Azure** with Azure Container Registry (Basic, about $0.17 a day), which needs nothing from GitHub's registry. The 2026-11-21 Images run was refused by ghcr.io (`denied` after the layers uploaded: the `drift-platform` package already existed without write access for this repository's workflow). From a checkout of the commit to deploy:
+
+   ```bash
+   az provider register --namespace Microsoft.ContainerRegistry --wait
+   ACR=drift$(openssl rand -hex 3)            # globally unique, letters and digits only
+   az acr create --resource-group drift-demo --name $ACR --sku Basic --admin-enabled true --location southeastasia
+   az acr build --registry $ACR --image drift-platform:$(git rev-parse HEAD) .
+   az acr build --registry $ACR --image drift-redis:$(git rev-parse HEAD) infra/container/redis
+   export IMAGE_PREFIX=$ACR.azurecr.io
+   export GHCR_USERNAME=$(az acr credential show --name $ACR --query username --output tsv)
+   export GHCR_TOKEN=$(az acr credential show --name $ACR --query 'passwords[0].value' --output tsv)
+   ```
+
+   `deploy.sh` passes `GHCR_USERNAME` and `GHCR_TOKEN` to whichever registry `IMAGE_PREFIX` names. Create the resource group (step 3) first.
+
 2. **Let Azure pull them.** Either make both packages public (the repository owner: GitHub → Packages → `drift-platform` and `drift-redis` → Package settings → Change visibility → Public; the images hold no secrets, which CI checks), or create a classic GitHub token with only `read:packages` and export `GHCR_USERNAME` (your GitHub login) and `GHCR_TOKEN` in step 4.
 3. **Sign in and create the resource group:**
 
