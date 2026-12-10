@@ -10,6 +10,7 @@ import { db } from "@/server/context";
 import { pageActor, pageUser } from "@/server/page";
 import { listProjects } from "@/server/services/projects";
 import { latestRuns, type RunView } from "@/server/services/runs";
+import { shortCommit } from "@/lib/commit";
 
 export const metadata: Metadata = { title: "Projects" };
 
@@ -36,7 +37,7 @@ function LatestRun({ org, project, run }: { org: string; project: string; run: R
       )}
       <span className="block text-xs text-muted-foreground">
         <time dateTime={run.createdAt}>{run.createdAt.replace("T", " ").slice(0, 16)} UTC</time> · commit{" "}
-        <span className="font-mono">{run.commit.slice(0, 7)}</span>
+        <span className="font-mono">{shortCommit(run.commit)}</span>
       </span>
     </p>
   );

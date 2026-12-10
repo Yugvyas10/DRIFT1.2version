@@ -15,6 +15,7 @@ import { pageActor, pageUser } from "@/server/page";
 import { listArtifacts, loadReport } from "@/server/services/run-detail";
 import { getRun, type RunView } from "@/server/services/runs";
 import { listStages, type StageView } from "@/server/services/server-runs";
+import { shortCommit } from "@/lib/commit";
 
 export const metadata: Metadata = { title: "Run" };
 
@@ -83,7 +84,7 @@ export default async function RunPage({
         <p>
           Status: <span data-testid="run-status">{run.status}</span> ·{" "}
           {run.mode === "server" ? "run on the platform" : "uploaded from CI or a machine"} · {run.trigger} · commit{" "}
-          <span className="font-mono">{run.commit.slice(0, 7)}</span>
+          <span className="font-mono">{shortCommit(run.commit)}</span>
           {run.branch !== undefined && (
             <>
               {" "}

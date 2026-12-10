@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { ui } from "@/components/ui";
+import { shortCommit } from "@/lib/commit";
+import { can } from "@/server/auth/actor";
 import { db } from "@/server/context";
 import { HttpError } from "@/server/http";
 import { pageActor, pageUser } from "@/server/page";
@@ -41,6 +43,7 @@ export default async function ProjectPage({
     else throw error;
   }
   const filtered = Object.keys(filter).length > 0;
+  const canStart = actor.kind === "user" && can(actor, "runs:write");
   const next = (cursor: string) => {
     const search = new URLSearchParams(Object.entries(filter));
     search.set("cursor", cursor);
@@ -49,11 +52,18 @@ export default async function ProjectPage({
 
   return (
     <Shell user={user} org={org} title={`Runs of ${project}`}>
-      <p className="text-sm">
-        <Link className="text-primary hover:underline" href={`/dashboard/${org}/${project}/settings`}>
-          Project settings: policy, suppressions, GitHub Action setup
-        </Link>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm">
+          <Link className="text-primary hover:underline" href={`/dashboard/${org}/${project}/settings`}>
+            Project settings: policy, suppressions, GitHub Action setup
+          </Link>
+        </p>
+        {canStart && (
+          <Link className={ui.button} href={`/dashboard/${org}/${project}/runs/new`}>
+            New run
+          </Link>
+        )}
+      </div>
       <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Filter runs">
         <div>
           <label htmlFor="filter-status" className={ui.label}>
@@ -109,7 +119,18 @@ export default async function ProjectPage({
             <p>No runs match these filters.</p>
           ) : (
             <>
-              <p>No runs yet. Upload one from CI or your machine, or run one on the platform:</p>
+              <p>
+                No runs yet.{" "}
+                {canStart && (
+                  <>
+                    <Link className="text-primary hover:underline" href={`/dashboard/${org}/${project}/runs/new`}>
+                      Start one here
+                    </Link>{" "}
+                    by uploading two contracts, or upload
+                  </>
+                )}
+                {!canStart && "Upload"} one from CI or your machine, or run one on the platform:
+              </p>
               <pre tabIndex={0} className="mt-3 overflow-x-auto font-mono text-xs text-muted-foreground">
                 {`DRIFT_API_KEY=drift_… drift compare --base <old> --head <new> --upload --project ${project}\n# or run it on the platform:\nDRIFT_API_KEY=drift_… drift run --base <old> --head <new> --project ${project}`}
               </pre>
@@ -138,7 +159,7 @@ export default async function ProjectPage({
                     </Link>
                   </td>
                   <td className={`font-mono ${ui.td}`}>
-                    {run.commit.slice(0, 7)}
+                    {shortCommit(run.commit)}
                     {run.pullRequest !== undefined && ` · PR ${String(run.pullRequest)}`}
                   </td>
                   <td className={`font-mono text-xs ${ui.td}`}>{run.branch ?? "—"}</td>
