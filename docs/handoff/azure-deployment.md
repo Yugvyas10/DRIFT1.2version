@@ -1,4 +1,4 @@
-# Handoff: hosting and deployment state (as of 2026-12-08)
+# Handoff: hosting and deployment state (as of 2026-12-10)
 
 What is decided and committed lives in [ADR-0008](../adr/0008-hosting.md), [ADR-0009](../adr/0009-azure-container-apps.md) and the deploy guide in [`docs/modules/infra.md`](../modules/infra.md). This note holds what is **not** in those files: the state of the accounts, open decisions, the dependency fixes of 2026-10-10 and 2026-11-21, and the facts gathered while choosing a host. It contains no secrets.
 
@@ -10,7 +10,13 @@ What is decided and committed lives in [ADR-0008](../adr/0008-hosting.md), [ADR-
   - #9 `rebuild/hosting` → `rebuild/m7-ui` (ADR-0008);
   - #10 `rebuild/deploy` → `rebuild/hosting` (Azure: images, Bicep, deploy script, ADR-0009). Auto-fix is **not** on; P4 was asked and hasn't answered.
 - **This workspace** (`/Users/pruthvig/DRIFT_Master_Version`) is a clone of `rebuild/deploy` (cloned at `fdd6dab`, before the dependency fix). The old checkout (`~/Downloads/DRIFT1.2version`) was deleted on 2026-10-10.
-- **Nothing is deployed.** No Azure resources exist yet, no images have been published (no `images-*` tag was pushed), and no Fly apps were created.
+- **Deployed on 2026-12-10** from Azure Cloud Shell, images `15fdd455ae671438e6771caf45d9e5fb441eaaa7` (tag `images-azure-2`):
+  - URL `https://drift.wittyflower-b26d680d.malaysiawest.azurecontainerapps.io`; `/readyz` reports the database, Redis and storage `ok`.
+  - Resource group `drift-rg` in **Malaysia West** (`malaysiawest`). The Azure for Students subscription only allows `uaenorth`, `indonesiacentral`, `polandcentral`, `malaysiawest` and `eastasia` (an _Allowed resource deployment regions_ policy), so Singapore was not possible; Malaysia West is the closest to Neon and R2, at about the same prices.
+  - Budget `drift-monthly` on `drift-rg`: $25 a month (P4's choice), email alerts at 80% and 100%. The estimate is $29–37, so expect the alerts.
+  - The first attempt failed: without `environmentMode`, Azure created an _Express_ environment, which refuses jobs. The template now sets `environmentMode: 'ConsumptionOnly'` (API 2026-07-01).
+  - Cloud Shell ran without storage: it disconnects after about 20 minutes without input and forgets the exported settings, so enter them right before `deploy.sh`.
+- No Fly apps were created.
 
 ## 2. Accounts set up by P4 (Pruthvi)
 

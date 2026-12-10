@@ -23,7 +23,7 @@ Credentials are local-only defaults, overridable in `infra/.env` (see `infra/.en
 
 ## Hosting (ADR-0008, ADR-0009)
 
-The public instance runs on **Azure Container Apps** (web app, worker and a Redis sidecar, on the Azure for Students credit), **Neon** (Postgres 18) and **Cloudflare R2** (storage), all in Singapore. At Azure's list prices it costs about $29–37 a month, so the $100 credit covers the planned two months.
+The public instance runs on **Azure Container Apps** (web app, worker and a Redis sidecar, on the Azure for Students credit), **Neon** (Postgres 18) and **Cloudflare R2** (storage). Neon and R2 are in Singapore; the containers run in Malaysia West (`malaysiawest`), the closest region Azure for Students allows. At Azure's list prices it costs about $29–37 a month, so the $100 credit covers the planned two months.
 
 | File                           | Role                                                                                                                                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -69,7 +69,8 @@ Run the commands either in **Azure Cloud Shell** (Bash, in the browser: nothing 
    az account set --subscription "Azure for Students"
    az provider register --namespace Microsoft.App --wait
    az provider register --namespace Microsoft.OperationalInsights --wait
-   az group create --name drift-demo --location southeastasia
+   az policy assignment list --query "[].parameters.listOfAllowedLocations.value" -o tsv   # the regions you may use
+   az group create --name drift-demo --location malaysiawest
    ```
 
 4. **Settings**, in the same shell. `read -rs` keeps secrets off the screen and out of the shell history; paste, then press Enter:
@@ -110,4 +111,6 @@ Run the commands either in **Azure Cloud Shell** (Bash, in the browser: nothing 
 - **Why one image for the web app, the worker and the migrations?** They share the engine, the database client and the platform package, and must run the same version: one build, a migration job that runs once per deploy, two long-running commands.
 - **What stops a developer's secrets from ending up in the image?** `.dockerignore` excludes every env file, and CI plants `.env` files before building and fails if their contents or any env file appear in the image.
 - **Is Redis exposed to the internet?** No. It is a sidecar bound to 127.0.0.1, which only the containers of the same replica share; it has no ingress, and it still requires a 32+ character password, new on every deploy.
+- **Why does the template set `environmentMode: 'ConsumptionOnly'`?** Since API version 2026-07-01 Azure creates an environment that names no mode as _Express_, which refuses jobs (`ExpressEnvironmentResourceNotSupported`). The migrations run as a job, so the first deploy failed until the mode was explicit. Consumption-only has no fixed charge.
+- **Why Malaysia West and not Singapore?** The Azure for Students subscription has an _Allowed resource deployment regions_ policy with five regions, none of them Singapore. Malaysia West is the closest to Neon and R2 (both in Singapore).
 - **Why not Fly.io, as first decided?** Fly needs a card after a short trial; Azure for Students covers the planned two months without one (ADR-0009).

@@ -7,7 +7,7 @@
 
 targetScope = 'resourceGroup'
 
-@description('Azure region. Singapore (southeastasia), next to Neon and R2 (ADR-0008).')
+@description('Azure region. Azure for Students allows only five (not Singapore); Malaysia West (malaysiawest) is the closest to Neon and R2.')
 param location string = resourceGroup().location
 
 @description('Prefix of every resource name; the container app itself takes exactly this name.')
@@ -113,10 +113,13 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
 }
 
 // A Consumption-only environment (no workload profiles): no fixed charge, only what the containers use.
-resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
+// The mode must be explicit: since API 2026-07-01 Azure creates an environment without one as Express,
+// which refuses jobs (ExpressEnvironmentResourceNotSupported), and the migrations run as a job.
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: '${namePrefix}-env'
   location: location
   properties: {
+    environmentMode: 'ConsumptionOnly'
     zoneRedundant: false
     appLogsConfiguration: {
       destination: 'log-analytics'
