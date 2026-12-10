@@ -226,6 +226,7 @@ A test checks that changing the seed changes the Corpus key but not the Diff key
 - A change of `items` to a referenced component attributes failures only when they are reported under `…/items` of the node; failures elsewhere show up as unattributed.
 - Response evidence is always synthetic, because recorded responses come from the old server.
 - `$ref` to `#anchor` fragments and `$id`-based references are rejected (`REF_UNSUPPORTED`).
+- Verify on a whole Stripe release (every operation reached by shared components) runs longer than the worker's default run limit (`RUN_TIMEOUT_MS`, 10 min) on the hosted 0.5 vCPU container; it completes with `drift compare` on a laptop.
 - OpenAPI 3.2 is rejected (`UNSUPPORTED_VERSION`).
 - JSON input with duplicate keys keeps the last value (`JSON.parse` semantics). YAML duplicates are errors.
 - Removing `minimum` while adding an equal `exclusiveMinimum` is reported as two bound changes (one relaxed, one tightened), not as one net change.
@@ -252,3 +253,4 @@ A test checks that changing the seed changes the Corpus key but not the Diff key
 - **How do you avoid infinite recursion on `Node.children: Node[]`?** Components stay references in the IR. The differ tracks the reference pairs it has open and stops when it meets one again.
 - **And how do you avoid exponential time on specs like Stripe's, where hundreds of components refer to each other?** That was a real bug, found by the fixtures job: the first version cached only results that no cycle had cut short, and in a dense cycle almost nothing qualified. Now the differ finds strongly connected components as it goes (Tarjan). Every pair in a cycle reaches every other, so they share one complete result, cached when the cycle's first pair finishes. A regression test with 40 components linked five ways each runs in well under a second.
 - **Why does `allOf` merging not change behaviour?** It only merges when it is provably equivalent: object-only keywords, no conflicting property definitions, and a non-empty type intersection. Anything else keeps the `allOf`, and the differ compares it member by member.
+- **Why does Verify find the widest choice point with a loop instead of `Math.max(...)`?** A real bug, found by comparing two Stripe releases (v2602 to v2604): spreading every recorded choice point into `Math.max` passes each one as a function argument, and a contract that large has more points than a call accepts, so Verify threw "Maximum call stack size exceeded". `widestChoice` loops instead, and a regression test uses 500,000 points.

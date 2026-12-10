@@ -638,6 +638,19 @@ const MAX_SWEEPS = 12;
 type Steer = (targets: ReadonlySet<string>) => Map<string, number>;
 
 /**
+ * The most choices any recorded point offers, at least 1. A loop rather than `Math.max(...points)`: a large contract
+ * (Stripe's has hundreds of thousands of points) has more points than a function call accepts arguments, and the
+ * spread throws "Maximum call stack size exceeded".
+ */
+function widestChoice(plans: readonly Pick<RecordingPlan, "seen">[]): number {
+  let widest = 1;
+  for (const plan of plans) {
+    for (const { choices } of plan.seen.values()) if (choices > widest) widest = choices;
+  }
+  return widest;
+}
+
+/**
  * Runs generation plans for one group:
  *
  * 1. a baseline (the first variant everywhere, rotated by the seed), and, if it misses a focus point (a node a
@@ -694,8 +707,7 @@ function runPlans(
   }
   for (const point of [...new Set(focus)].sort()) vary(point);
   cap = Math.min(cap, limit);
-  const widest = () => Math.max(1, ...plans.flatMap((plan) => [...plan.seen.values()].map((seen) => seen.choices)));
-  for (let round = 1; round < widest() && round < MAX_SWEEPS; round++) {
+  for (let round = 1; round < widestChoice(plans) && round < MAX_SWEEPS; round++) {
     run((_, choices) => (round + options.seed) % choices);
   }
   for (let pass = 0; pass < 2; pass++) {
@@ -704,4 +716,4 @@ function runPlans(
   return trimmed;
 }
 
-export { isUnknown, matchMedia, responseKey };
+export { isUnknown, matchMedia, responseKey, widestChoice };
