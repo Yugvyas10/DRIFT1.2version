@@ -16,6 +16,7 @@ What is decided and committed lives in [ADR-0008](../adr/0008-hosting.md), [ADR-
   - Budget `drift-monthly` on `drift-rg`: $25 a month (P4's choice), email alerts at 80% and 100%. The estimate is $29–37, so expect the alerts.
   - The first attempt failed: without `environmentMode`, Azure created an _Express_ environment, which refuses jobs. The template now sets `environmentMode: 'ConsumptionOnly'` (API 2026-07-01).
   - Cloud Shell ran without storage: it disconnects after about 20 minutes without input and forgets the exported settings, so enter them right before `deploy.sh`.
+- **Redeployed on 2026-12-10** with images `3c2873504518fc76bfdf6eac5cf3b8ee76b67a1d` (tag `images-azure-3`; the Verify fix for very large contracts). Nothing in the database schema or the settings changed, so only the images were swapped, without `deploy.sh` and without re-entering the secrets: in Cloud Shell, read the app with `az rest` (API 2024-03-01), replace the image tags in `properties.template` (and drop `revisionSuffix`), PATCH it back (one new revision, `drift--0000001`, Healthy, 100% of traffic), then `az containerapp job update -n drift-migrate --image …`. Use `deploy.sh` whenever migrations, settings or the template change.
 - No Fly apps were created.
 
 ## 2. Accounts set up by P4 (Pruthvi)
