@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "id": "petstore-breaking",
+      "title": "Petstore 1.0.0 → 2.0.0",
+      "command": "drift compare \\\n  --base examples/petstore/v1.yaml \\\n  --head examples/petstore/v2-breaking.yaml \\\n  --traffic examples/petstore/traffic.jsonl \\\n  --as-of 2026-09-28 \\\n  --no-cache \\\n  --format json",
+      "engine": {
+        "name": "drift-engine",
+        "version": "0.0.0"
+      },
+      "rulesVersion": "1.0.0",
+      "base": {
+        "file": "examples/petstore/v1.yaml",
+        "title": "Petstore",
+        "version": "1.0.0"
+      },
+      "head": {
+        "file": "examples/petstore/v2-breaking.yaml",
+        "title": "Petstore",
+        "version": "2.0.0"
+      },
+      "gate": {
+        "failOn": "breaking",
+        "passed": false
+      },
+      "summary": {
+        "breaking": 7,
+        "risky": 1,
+        "safe": 6,
+        "suppressed": 0
+      },
+      "semver": "major",
+      "stages": [
+        {
+          "stage": "ingest.base",
+          "hash": "f793b939b0c48bed67b496768ef4a947aa7c5b7ee0f432a81f111fed9a0de2ef",
+          "facts": [
+            "examples/petstore/v1.yaml: OpenAPI 3.0.3, 4 operations"
+          ]
+        },
+        {
+          "stage": "ingest.head",
+          "hash": "4d9f624cebaa91732aebb468ef20f70ed6ab7ad814c353cd8edf4d0b43fdcd53",
+          "facts": [
+            "examples/petstore/v2-breaking.yaml: OpenAPI 3.0.3, 3 operations"
+          ]
+        },
+        {
+          "stage": "diff",
+          "hash": "3bfaac3381fe28fcd8d7a5f71c3776d1cba154d032c43ed5e09bd2bc2641d992",
+          "facts": [
+            "14 changes between the two contracts"
+          ]
+        },
+        {
+          "stage": "corpus",
+          "hash": "10c7da2bc927530070208bd1b9866ed170da5322bfa275b0db097671d159b090",
+          "facts": [
+            "12 recorded lines read, 2 unreadable and skipped, 9 kept",
+            "20 synthetic samples generated from the old contract (seed 0)",
+            "5 values redacted in 4 samples"
+          ]
+        },
+        {
+          "stage": "verify",
+          "hash": "4d365caeddb8a41af87d764a922be6709b1c9358593bbedec9c8a82d23d2e0a4",
+          "facts": [
+            "56 sample checks against both contracts, 11 failing under the new one"
+          ]
+        },
+        {
+          "stage": "classify",
+          "hash": "408ad4227021e575251b87537218b3c52b377bf3894fd620319ca91dd8b16ce3",
+          "facts": [
+            "7 BREAKING, 1 RISKY, 6 SAFE · semver major"
+          ]
+        }
+      ],
+      "exhibit": {
+        "changeId": "306b396f638281e8",
+        "ruleId": "DRIFT-REQ-SCHEMA-ENUM-VALUE-REMOVED",
+        "message": "Request body (application/json): Enum value \"pending\" was removed",
+        "request": "POST /v1/pets",
+        "origin": "recorded",
+        "line": 1,
+        "body": {
+          "name": "Rex",
+          "status": "pending",
+          "tag": "dog",
+          "ownerEmail": "[REDACTED:email]"
+        },
+        "pointer": "/status",
+        "error": "must be equal to one of the allowed values",
+        "redacted": [
+          "/ownerEmail"
+        ]
+      },
+      "verdicts": [
+        {
+          "severity": "BREAKING",
+          "changeId": "306b396f638281e8",
+          "ruleId": "DRIFT-REQ-SCHEMA-ENUM-VALUE-REMOVED",
+          "message": "Request body (application/json): Enum value \"pending\" was removed",
+          "rationale": "Clients still sending the removed value will be rejected.",
+          "evidence": "failing"
+        },
+        {
+          "severity": "RISKY",
+          "changeId": "644bf2ac60adabd6",
+          "ruleId": "DRIFT-REQ-SCHEMA-ENUM-VALUE-REMOVED",
+          "message": "Request query parameter \"status\": Enum value \"pending\" was removed",
+          "rationale": "Clients still sending the removed value will be rejected.",
+          "evidence": "passing"
+        },
+        {
+          "severity": "SAFE",
+          "changeId": "b467c2271950e449",
+          "ruleId": "DRIFT-REQ-SCHEMA-ENUM-VALUE-ADDED",
+          "message": "Request query parameter \"status\": Enum value \"adopted\" was added",
+          "rationale": "The server accepts one more value.",
+          "evidence": "passing"
+        }
+      ]
+    },
+    {
+      "id": "petstore-additive",
+      "title": "Petstore 1.0.0 → 1.1.0",
+      "command": "drift compare \\\n  --base examples/petstore/v1.yaml \\\n  --head examples/petstore/v2-additive.yaml \\\n  --traffic examples/petstore/traffic.jsonl \\\n  --as-of 2026-09-28 \\\n  --no-cache \\\n  --format json",
+      "engine": {
+        "name": "drift-engine",
+        "version": "0.0.0"
+      },
+      "rulesVersion": "1.0.0",
+      "base": {
+        "file": "examples/petstore/v1.yaml",
+        "title": "Petstore",
+        "version": "1.0.0"
+      },
+      "head": {
+        "file": "examples/petstore/v2-additive.yaml",
+        "title": "Petstore",
+        "version": "1.1.0"
+      },
+      "gate": {
+        "failOn": "breaking",
+        "passed": true
+      },
+      "summary": {
+        "breaking": 0,
+        "risky": 0,
+        "safe": 4,
+        "suppressed": 0
+      },
+      "semver": "minor",
+      "stages": [
+        {
+          "stage": "ingest.base",
+          "hash": "f793b939b0c48bed67b496768ef4a947aa7c5b7ee0f432a81f111fed9a0de2ef",
+          "facts": [
+            "examples/petstore/v1.yaml: OpenAPI 3.0.3, 4 operations"
+          ]
+        },
+        {
+          "stage": "ingest.head",
+          "hash": "46dc0b099f10ac2e3e3faf3f25136c563ddcfb682e5abc0ee7bd64553f0f2fb7",
+          "facts": [
+            "examples/petstore/v2-additive.yaml: OpenAPI 3.0.3, 4 operations"
+          ]
+        },
+        {
+          "stage": "diff",
+          "hash": "18d820781538b61b0811adca600b5f6319c85691ab7084ff734fdb349c31f7fa",
+          "facts": [
+            "4 changes between the two contracts"
+          ]
+        },
+        {
+          "stage": "corpus",
+          "hash": "56380bf2e57f13226b4a4b3ba19cf65ca36a6959dd36201ccad3dbeae0c9df87",
+          "facts": [
+            "12 recorded lines read, 2 unreadable and skipped, 8 kept",
+            "20 synthetic samples generated from the old contract (seed 0)",
+            "5 values redacted in 4 samples"
+          ]
+        },
+        {
+          "stage": "verify",
+          "hash": "0e6593fffae7cd4c9084b7a459b7f8053995fce7d223c5f5625a10ee997236b9",
+          "facts": [
+            "21 sample checks against both contracts, 0 failing under the new one"
+          ]
+        },
+        {
+          "stage": "classify",
+          "hash": "aadbdb2ebe72a511bfe0ced47e95eae525f797946a050e36514e2914c2f938af",
+          "facts": [
+            "0 BREAKING, 0 RISKY, 4 SAFE · semver minor"
+          ]
+        }
+      ],
+      "exhibit": null,
+      "verdicts": [
+        {
+          "severity": "SAFE",
+          "changeId": "3fb3d7a1b3e5eb8f",
+          "ruleId": "DRIFT-RES-SCHEMA-PROPERTY-ADDED-OPTIONAL",
+          "message": "Response 200 body (application/json): Property \"birthday\" was added as optional",
+          "rationale": "Clients receive one more property. It is proven breaking only if the old schema forbade additional properties.",
+          "evidence": "passing"
+        }
+      ]
+    }
+  ],
+  "measured": {
+    "source": "docs/evaluation/mutations.json",
+    "engineVersion": "0.0.0",
+    "measuredOn": "2026-09-30",
+    "specs": [
+      "petstore-v1",
+      "github-3.0",
+      "github-3.1",
+      "stripe-3.0"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "breaking": {
+      "total": 52,
+      "proven": 42,
+      "flagged": 10,
+      "missed": 0
+    },
+    "safe": {
+      "total": 33,
+      "falseBreaking": 0,
+      "flagged": 0,
+      "clean": 33
+    },
+    "precision": 1,
+    "recall": 0.808
+  }
+}

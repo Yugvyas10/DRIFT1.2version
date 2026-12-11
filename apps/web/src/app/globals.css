@@ -66,6 +66,17 @@
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* An exhibit's failing line is marked first (a highlighter wipe), then the verdict stamp lands on it. */
+  --animate-mark: mark-wipe 420ms var(--ease-out-quint) 80ms both;
+  @keyframes mark-wipe {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+
   /* The verdict stamp lands after the evidence beside it (REDESIGN_PLAN §4.5). */
   --animate-stamp: stamp-land 180ms var(--ease-out-quint) 300ms both;
   @keyframes stamp-land {
@@ -141,5 +152,30 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * The landing page's chain of custody: the connector between the stages draws as it scrolls into view. Without
+ * scroll-driven animations, or with reduced motion, it is simply drawn.
+ */
+.custody-fill {
+  transform-origin: top;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .custody-fill {
+      animation: custody-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 60%;
+    }
+  }
+}
+@keyframes custody-draw {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
   }
 }

@@ -20,18 +20,24 @@ export function PublicHeader({
   links = DEFAULT_LINKS,
   current,
   homeHref = "/",
+  mark = true,
+  width = "max-w-6xl",
 }: {
   links?: PublicLink[];
   /** The href of the page being shown, drawn as the open tab. */
   current?: string;
   homeHref?: string;
+  /** False where the violet spine rail already carries the mark (the landing page on wide screens). */
+  mark?: boolean;
+  /** The max-width class of the header's content, to line up with the page below it. */
+  width?: string;
 }) {
   const all = [...links, { label: "Sign in", href: "/login" }];
   return (
     <header className="sticky top-0 z-20 border-b border-rule bg-ground/95 backdrop-blur-sm">
-      <nav aria-label="Main" className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 pt-3 sm:px-8">
+      <nav aria-label="Main" className={cx("mx-auto flex items-end justify-between gap-6 px-5 pt-3 sm:px-8", width)}>
         <Link href={homeHref} className="flex items-center gap-2.5 pb-3 text-ink">
-          <Logo className="size-8" />
+          <Logo className={cx("size-8", !mark && "lg:hidden")} />
           <span className="font-wide text-xl font-extrabold tracking-wide">DRIFT</span>
         </Link>
         <ul className="hidden items-end gap-1 sm:flex">

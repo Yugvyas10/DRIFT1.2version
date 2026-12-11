@@ -156,7 +156,7 @@ test("a run's files need a session; the public pages need none", async ({ page }
   await page.goto("/dashboard/some-org/some-project/runs/run_x/artifacts/report-json");
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);
   for (const [path, heading] of [
-    ["/", /breaking api changes/i],
+    ["/", /no evidence, no verdict/i],
     ["/docs", /using drift/i],
     ["/about", /about/i],
   ] as const) {

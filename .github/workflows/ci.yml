@@ -49,6 +49,8 @@ jobs:
         run: pnpm turbo run typecheck lint test build
       - name: docs/EVALUATION.md matches the committed benchmark results
         run: pnpm --filter @drift/bench run evaluation:check
+      - name: Landing page examples match the CLI
+        run: pnpm --filter @drift/web run landing:check
       - name: The committed Action bundle matches its source
         run: pnpm --filter @drift/github-action run bundle:check
       - name: Audit production dependencies

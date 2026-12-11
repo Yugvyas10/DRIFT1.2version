@@ -16,7 +16,9 @@
     "test": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts --coverage",
     "test:e2e": "playwright test",
-    "demo:seed": "node scripts/demo-seed.ts"
+    "demo:seed": "node scripts/demo-seed.ts",
+    "landing:cases": "node scripts/landing-cases.ts",
+    "landing:check": "node scripts/landing-cases.ts --check"
   },
   "dependencies": {
     "@drift/core": "workspace:*",

@@ -3,7 +3,9 @@
 Status: proposal for review (2026-12-11). Phase 0 is done: tokens and global CSS, the component library
 (`src/components/ui/`), the shells, and the loading, error and not-found states. All 11 signed-in routes were
 checked in the new shell on a seeded DEMO organisation at 1440 px and 375 px (no sideways scroll), and the e2e
-and axe suites pass. Phases 1 to 5 are still a plan and wait on the open decisions in §11.
+and axe suites pass. Phase 1 (landing) is done: the page renders only generated data (§6.1 option b), checked at
+1440 px and 375 px. "Try a case" has the two Petstore pairs only, because the GitHub and Stripe pairs need fetched
+fixtures that CI does not have; adding them is a decision for the team. Phases 2 to 5 are still a plan.
 Scope: every route of `apps/web` (4 public pages, 12 signed-in screens) plus shared shell, components and motion.
 Inputs: `apps/web/PRODUCT.md`, `CLAUDE.md` hard rules, the current source, and screenshots of the public pages.
 
@@ -299,9 +301,9 @@ Each phase ends with: tests added or updated, `pnpm turbo run typecheck lint tes
 
 1. **Light ground.** Chosen for projectors and daylight. Some developers prefer dark; Phase 4 can add a dark theme for product screens only. Agree?
 2. **Label shades.** Red, amber and green stay, retuned for paper (§4.2). Confirm this keeps the brand commitment.
-3. **Headline copy.** "No evidence, no verdict." replaces "Block breaking API changes with evidence." on the landing. The current line can stay as the lede. Approve the copy change.
+3. **Headline copy.** "No evidence, no verdict." replaces "Block breaking API changes with evidence." on the landing. The current line can stay as the lede. **Decided 2026-12-11: approved.**
 4. **Poppins → Archivo.** Poppins is not a brand commitment, but confirm.
-5. **Landing data source.** Option (a) request-time engine call, or (b) generated reports checked in CI (recommended).
+5. **Landing data source.** Option (a) request-time engine call, or (b) generated reports checked in CI (recommended). **Decided 2026-12-11: (b).** `apps/web/scripts/landing-cases.ts` runs the built CLI on the example pairs and writes `src/generated/landing-cases.json`; CI runs it with `--check`.
 6. **Time budget.** If the final demo date is close, ship Phases 0–2 and leave 3–4 in the current components re-skinned by the new tokens.
 
 ## 12. Files produced by this planning round
