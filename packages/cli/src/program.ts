@@ -107,6 +107,10 @@ export function createProgram(io: CliIo, result: { exitCode: ExitCode }, cwd: st
       .description("show everything about one change: rule, rationale, evidence and failing samples")
       .argument("<change-id>", "the id shown in brackets by drift compare (a unique prefix is enough)")
       .option("--report <file>", "read a saved drift compare --format json report instead of comparing again")
+      .option(
+        "--ai",
+        "also ask an AI model (Anthropic) for a plain-language explanation; sends the change's facts and the failing samples' errors, never sample bodies; costs money; needs ant auth login or ANTHROPIC_API_KEY; never changes the label"
+      )
       .addOption(formatOption())
   ).action(async (id: string, options: ExplainFlags) => {
     result.exitCode = await explainCommand(id, options, io, cwd);
