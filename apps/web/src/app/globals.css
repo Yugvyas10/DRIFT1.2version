@@ -1,87 +1,147 @@
 @import "tailwindcss";
 
 /*
- * DRIFT design tokens, ported from the legacy app (tag legacy-v1: styles/globals.css,
- * tailwind.config.ts). Dark navy surfaces, teal primary, cyan secondary.
+ * DRIFT design tokens: the "Case file" world (docs/design/REDESIGN_PLAN.md §4).
+ * Cool bond paper, near-black ink, one office-stamp violet; red, amber and green only as verdict inks.
+ * Every text pairing used here passes WCAG AA (4.5:1) on the sheet and on the ground.
  */
 @theme inline {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 @theme {
-  --color-background: hsl(210 20% 4%);
-  --color-background-2: hsl(212 22% 6%);
-  --color-foreground: hsl(200 30% 98%);
-  --color-card: hsl(212 20% 7%);
-  --color-card-foreground: hsl(200 30% 98%);
-  --color-primary: hsl(174 72% 51%);
-  --color-primary-foreground: hsl(210 40% 6%);
-  --color-secondary: hsl(212 20% 12%);
-  --color-muted: hsl(212 18% 14%);
-  --color-muted-foreground: hsl(205 14% 70%);
-  --color-accent: hsl(199 80% 58%);
-  --color-border: hsl(212 18% 16%);
-  --color-ring: hsl(174 72% 51%);
+  /* Paper and ink. */
+  --color-ground: #e8ebe8;
+  --color-sheet: #f6f7f5;
+  --color-paper: #ffffff;
+  --color-hover: #eceeeb;
+  --color-rule: #c3c8c4;
+  --color-ink: #15171c;
+  --color-ink-2: #4b5059;
+  --color-ink-3: #5f6570;
 
-  /* Label colours: one meaning each, used everywhere a label appears. */
-  --color-breaking: hsl(350 85% 64%);
-  --color-risky: hsl(40 92% 60%);
-  --color-safe: hsl(160 64% 50%);
+  /* The committed colour: office-stamp violet. */
+  --color-stamp: #4636a8;
+  --color-stamp-strong: #382a8f;
+  --color-stamp-tint: #ece9ff;
 
-  --radius-lg: 0.75rem;
-  --radius-md: calc(0.75rem - 2px);
-  --radius-sm: calc(0.75rem - 4px);
+  /* Exhibit tags only. */
+  --color-manila: #d9c79c;
+  --color-manila-edge: #b09c6c;
+
+  /* Verdict inks: one meaning each, used everywhere a label appears. */
+  --color-breaking: #b42338;
+  --color-breaking-tint: #f8e1e4;
+  --color-risky: #8a5a00;
+  --color-risky-fill: #e8a317;
+  --color-risky-tint: #f8ecd2;
+  --color-safe: #187048;
+  --color-safe-tint: #ddf0e6;
+
+  /*
+   * Names kept from the previous theme so pages not yet rebuilt keep working; each maps to a Case file role.
+   * New code uses the names above.
+   */
+  --color-background: var(--color-ground);
+  --color-background-2: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-sheet);
+  --color-card-foreground: var(--color-ink);
+  --color-primary: var(--color-stamp);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-ground);
+  --color-muted: var(--color-hover);
+  --color-muted-foreground: var(--color-ink-2);
+  --color-accent: var(--color-stamp);
+  --color-border: var(--color-rule);
+  --color-ring: var(--color-stamp);
+
+  --radius-lg: 6px;
+  --radius-md: 4px;
+  --radius-sm: 2px;
+
+  --shadow-ruled: 0 1px 0 var(--color-rule);
+  --shadow-lift: 0 1px 2px rgb(21 23 28 / 0.06), 0 8px 24px -12px rgb(21 23 28 / 0.18);
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* An exhibit's failing line is marked first (a highlighter wipe), then the verdict stamp lands on it. */
+  --animate-mark: mark-wipe 420ms var(--ease-out-quint) 80ms both;
+  @keyframes mark-wipe {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+
+  /* The verdict stamp lands after the evidence beside it (REDESIGN_PLAN §4.5). */
+  --animate-stamp: stamp-land 180ms var(--ease-out-quint) 300ms both;
+  @keyframes stamp-land {
+    from {
+      opacity: 0;
+      scale: 1.14;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--color-rule);
   }
   html {
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
+    scrollbar-color: var(--color-rule) var(--color-ground);
   }
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-feature-settings: "cv11", "ss01", "ss03";
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, hsl(174 72% 51% / 0.12), transparent),
-      radial-gradient(ellipse 60% 50% at 100% 100%, hsl(199 80% 58% / 0.06), transparent);
-    background-attachment: fixed;
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--color-stamp);
   }
   ::selection {
-    background: hsl(174 72% 51% / 0.25);
+    background: var(--color-stamp-tint);
+    color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--color-stamp);
     outline-offset: 3px;
+  }
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }
 
-@utility glass-panel {
-  background: linear-gradient(135deg, hsl(212 20% 7% / 0.6), hsl(212 22% 6% / 0.4));
-  backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid hsl(212 18% 16% / 0.7);
+/* Archivo's width axis: wide for stamps and display, narrow for tags and dense cells. */
+@utility font-wide {
+  font-variation-settings: "wdth" 125;
+}
+@utility font-semiwide {
+  font-variation-settings: "wdth" 112;
+}
+@utility font-narrow {
+  font-variation-settings: "wdth" 75;
 }
 
-@utility gradient-text {
-  background-image: linear-gradient(135deg, hsl(174 72% 60%), hsl(199 80% 62%) 50%, hsl(174 72% 50%));
-  background-clip: text;
-  color: transparent;
-}
-
-@utility grid-bg {
-  background-image:
-    linear-gradient(hsl(212 18% 16% / 0.4) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(212 18% 16% / 0.4) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
-@utility hairline {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-border), transparent);
+/* A case sheet: the main surface of a panel. */
+@utility sheet-panel {
+  background-color: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-ruled);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -92,5 +152,30 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * The landing page's chain of custody: the connector between the stages draws as it scrolls into view. Without
+ * scroll-driven animations, or with reduced motion, it is simply drawn.
+ */
+.custody-fill {
+  transform-origin: top;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .custody-fill {
+      animation: custody-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 60%;
+    }
+  }
+}
+@keyframes custody-draw {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
   }
 }

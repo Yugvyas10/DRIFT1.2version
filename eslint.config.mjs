@@ -34,6 +34,8 @@ export default defineConfig(
       "**/.turbo/**",
       "**/next-env.d.ts",
       "packages/db/src/generated/**",
+      // Agent tooling installed by its own CLI (Impeccable); not project code, and Prettier skips it too.
+      ".claude/**",
     ],
   },
   js.configs.recommended,

@@ -29,6 +29,7 @@ describe("parseWebEnv", () => {
       NODE_ENV: "development",
       S3_REGION: "us-east-1",
       LOG_LEVEL: "info",
+      DRIFT_E2E_FAULTS: false,
     });
   });
 
@@ -70,5 +71,15 @@ describe("parseWebEnv", () => {
     expect(parseWebEnv({ ...valid, GITHUB_ID: "id", GITHUB_SECRET: "secret" }).GITHUB_ID).toBe("id");
     expect(parseWebEnv({ ...valid, GITHUB_ID: "", GITHUB_SECRET: "" }).GITHUB_ID).toBeUndefined();
     expect(failure({ ...valid, GITHUB_ID: "id" })).toContain("GITHUB_ID and GITHUB_SECRET must be set together");
+  });
+
+  it("turns end-to-end fault injection on only for a localhost APP_URL", () => {
+    expect(parseWebEnv({ ...valid, DRIFT_E2E_FAULTS: "1" }).DRIFT_E2E_FAULTS).toBe(true);
+    expect(parseWebEnv({ ...valid, DRIFT_E2E_FAULTS: "0" }).DRIFT_E2E_FAULTS).toBe(false);
+    expect(parseWebEnv({ ...valid, DRIFT_E2E_FAULTS: "" }).DRIFT_E2E_FAULTS).toBe(false);
+    expect(
+      failure({ ...valid, NODE_ENV: "production", APP_URL: "https://drift.example.com", DRIFT_E2E_FAULTS: "1" })
+    ).toContain("DRIFT_E2E_FAULTS is for end-to-end tests only and needs a localhost APP_URL");
+    expect(failure({ ...valid, DRIFT_E2E_FAULTS: "true" })).toContain("DRIFT_E2E_FAULTS must be 0 or 1");
   });
 });

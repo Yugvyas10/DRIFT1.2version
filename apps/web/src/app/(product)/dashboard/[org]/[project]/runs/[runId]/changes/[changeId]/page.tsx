@@ -5,7 +5,14 @@ import { notFound } from "next/navigation";
 import { suppressChangeAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { NotAllowed, Shell } from "@/components/shell";
-import { ui } from "@/components/ui";
+import { ChangeKeys } from "@/components/run/change-keys";
+import { EvidenceMeter } from "@/components/run/evidence-meter";
+import { PayloadView } from "@/components/run/payload-view";
+import { LinkButton } from "@/components/ui/button";
+import { ExhibitTag } from "@/components/ui/exhibit-tag";
+import { controlClass, labelClass } from "@/components/ui/field";
+import { Kbd } from "@/components/ui/misc";
+import { VerdictStamp } from "@/components/ui/verdict";
 import { can } from "@/server/auth/actor";
 import { db, store } from "@/server/context";
 import { HttpError } from "@/server/http";
@@ -15,9 +22,14 @@ import { getRun } from "@/server/services/runs";
 
 export const metadata: Metadata = { title: "Change" };
 
-const LABEL_STYLE = { BREAKING: "text-breaking", RISKY: "text-risky", SAFE: "text-safe" } as const;
+/** Changes per page of the diff view (the diff page's PAGE_SIZE). */
+const DIFF_PAGE_SIZE = 50;
 
-/** One change of a run (PLAN M7): what changed, the rule and its rationale, and the evidence with its samples. */
+/**
+ * One change of a run (PLAN M7, REDESIGN_PLAN §6.4): the verdict stamp, what changed, the rule and its rationale,
+ * an evidence meter from the real counts, and each failing sample as an exhibit with its errors pinned to their
+ * lines. `[` and `]` open the previous and next change.
+ */
 export default async function ChangePage({
   params,
 }: {
@@ -47,140 +59,183 @@ export default async function ChangePage({
   const runPath = `/dashboard/${org}/${project}/runs/${runId}`;
   const evidence = change.evidence;
   const today = new Date().toISOString().slice(0, 10);
+  const index = report?.changes.indexOf(change) ?? 0;
+  const previous = report?.changes[index - 1];
+  const next = report?.changes[index + 1];
+  const changePath = (id: string) => `${runPath}/changes/${id}`;
+  // The diff shows 50 changes a page, in report order, so this change is on page ⌊index / 50⌋ + 1.
+  const diffHref = `${runPath}/diff${index >= DIFF_PAGE_SIZE ? `?page=${String(Math.floor(index / DIFF_PAGE_SIZE) + 1)}` : ""}#change-${change.id}`;
+  const checked = evidence.checked.recorded + evidence.checked.synthetic;
+  const canSuppress = change.suppression === undefined && actor.kind === "user" && can(actor, "suppressions:write");
 
   return (
-    <Shell user={user} org={org} title={change.message}>
-      <p className="text-sm">
-        <Link className="text-muted-foreground hover:text-foreground" href={`${runPath}#changes`}>
-          ← Run {runId}
-        </Link>
-      </p>
-
-      <section aria-labelledby="what" className={`${ui.panel} space-y-3`}>
-        <h2 id="what" className="font-semibold">
-          <span className={LABEL_STYLE[change.severity]} data-testid="change-label">
-            {change.severity}
+    <Shell
+      user={user}
+      org={org}
+      title={change.message}
+      crumbs={[
+        { label: "Organisations", href: "/dashboard" },
+        { label: org, href: `/dashboard/${org}` },
+        { label: project, href: `/dashboard/${org}/${project}` },
+        { label: `Run ${runId.slice(0, 12)}…`, href: runPath },
+      ]}
+      actions={
+        <nav aria-label="Other changes of this run" className="flex items-center gap-2">
+          {previous && (
+            <LinkButton href={changePath(previous.id)} variant="quiet" size="sm" aria-keyshortcuts="[">
+              <Kbd>[</Kbd> Previous
+            </LinkButton>
+          )}
+          {next && (
+            <LinkButton href={changePath(next.id)} variant="quiet" size="sm" aria-keyshortcuts="]">
+              Next <Kbd>]</Kbd>
+            </LinkButton>
+          )}
+        </nav>
+      }
+    >
+      <ChangeKeys
+        {...(previous ? { previous: changePath(previous.id) } : {})}
+        {...(next ? { next: changePath(next.id) } : {})}
+      />
+      <section aria-labelledby="what" className="grid gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
+        <h2 id="what" className="sr-only">
+          What changed
+        </h2>
+        <div className="space-y-2">
+          <span data-testid="change-label">
+            <VerdictStamp severity={change.severity} size="md" land />
           </span>
-          {change.suppression !== undefined && <span className="ml-2 text-sm text-muted-foreground">suppressed</span>}
-        </h2>
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Operation</dt>
-          <dd className="font-mono">{change.operation}</dd>
-          <dt className="text-muted-foreground">Direction</dt>
+          {change.suppression !== undefined && <p className="text-sm font-semibold text-ink-2">suppressed</p>}
+        </div>
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-sm">
+          <dt className="text-ink-2">Operation</dt>
+          <dd className="font-mono text-[13px]">{change.operation}</dd>
+          <dt className="text-ink-2">Direction</dt>
           <dd>{change.direction === "request" ? "request (what the server accepts)" : "response (what it returns)"}</dd>
-          <dt className="text-muted-foreground">Kind</dt>
-          <dd className="font-mono">{change.kind}</dd>
-          <dt className="text-muted-foreground">Location</dt>
-          <dd className="font-mono break-all">
+          <dt className="text-ink-2">Kind</dt>
+          <dd className="font-mono text-[13px]">{change.kind}</dd>
+          <dt className="text-ink-2">Location</dt>
+          <dd className="font-mono text-[13px] [overflow-wrap:anywhere]">
             {change.location}
-            {change.position !== undefined &&
-              ` (${change.position.file}:${String(change.position.line)}:${String(change.position.column)}, ${change.side})`}
+            {change.position !== undefined && (
+              <>
+                {" "}
+                <Link href={diffHref} className="font-sans font-semibold text-stamp underline">
+                  {change.position.file}:{String(change.position.line)} in the diff
+                </Link>
+              </>
+            )}
           </dd>
-          <dt className="text-muted-foreground">Change id</dt>
-          <dd className="font-mono">{change.id}</dd>
+          <dt className="text-ink-2">Change id</dt>
+          <dd className="font-mono text-[13px]">{change.id}</dd>
         </dl>
       </section>
 
-      <section aria-labelledby="rule" className={`${ui.panel} space-y-2 text-sm`}>
-        <h2 id="rule" className="font-semibold">
-          Rule <span className="font-mono">{change.ruleId}</span>
-        </h2>
-        <p>{change.rationale}</p>
-        <p className="text-muted-foreground">
-          Confidence:{" "}
-          {change.confidence === null
-            ? "structural only (samples cannot prove or disprove it)"
-            : change.confidence.toFixed(2)}
-          {change.unverified && " · unverified: no recorded request reached it"}
-        </p>
-        {change.escalation !== undefined && <p className="text-risky">Escalated by the policy: {change.escalation}</p>}
-        {change.suppression !== undefined && (
-          <p>
-            Suppressed until {change.suppression.expiresAt}: {change.suppression.reason}
-          </p>
-        )}
-      </section>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-8">
+          <section aria-labelledby="rule" className="sheet-panel space-y-2 p-5 text-sm sm:p-6">
+            <h2 id="rule" className="text-lg font-bold">
+              Rule <span className="font-mono text-[15px] font-semibold [overflow-wrap:anywhere]">{change.ruleId}</span>
+            </h2>
+            <p className="text-base">{change.rationale}</p>
+            <p className="text-ink-2">
+              Confidence:{" "}
+              {change.confidence === null
+                ? "structural only (samples cannot prove or disprove it)"
+                : change.confidence.toFixed(2)}
+              {change.unverified && " · unverified: no recorded request reached it"}
+            </p>
+            {change.escalation !== undefined && (
+              <p className="font-medium text-risky">Escalated by the policy: {change.escalation}</p>
+            )}
+            {change.suppression !== undefined && (
+              <p>
+                Suppressed until {change.suppression.expiresAt}: {change.suppression.reason}
+              </p>
+            )}
+          </section>
 
-      <section aria-labelledby="evidence" className={`${ui.panel} space-y-3 text-sm`}>
-        <h2 id="evidence" className="font-semibold">
-          Evidence
-        </h2>
-        <p data-testid="evidence-summary">{evidenceSummary(change)}</p>
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-          <dt className="text-muted-foreground">Reached it</dt>
-          <dd>
-            {evidence.checked.recorded} recorded, {evidence.checked.synthetic} synthetic samples
-          </dd>
-          <dt className="text-muted-foreground">Fail because of it</dt>
-          <dd>
-            {evidence.failed.recorded} recorded, {evidence.failed.synthetic} synthetic
-          </dd>
-          <dt className="text-muted-foreground">Unknown</dt>
-          <dd>{evidence.unknown} (the only failure was at a redacted value, so it never counts as a failure)</dd>
-        </dl>
-        {evidence.examples.map((example) => {
-          const omitted = omittedBody(example);
-          return (
-            <article key={example.sample} className="space-y-2 border-t border-border/60 pt-3" data-testid="example">
-              <h3 className="font-medium">
-                Failing sample: {example.origin}
-                {example.line !== undefined && `, traffic line ${String(example.line)}`}
-                {example.origin === "synthetic" && (
-                  <span className="text-muted-foreground"> (generated from the old contract, not real traffic)</span>
-                )}
-              </h3>
-              <pre tabIndex={0} className="overflow-x-auto rounded-md bg-background-2 p-3 font-mono text-xs">
-                {JSON.stringify(example.payload, null, 2)}
-              </pre>
-              {omitted !== undefined && (
-                <pre tabIndex={0} className="overflow-x-auto rounded-md bg-background-2 p-3 font-mono text-xs">
-                  {omitted}
-                </pre>
-              )}
-              {example.redacted.length > 0 && (
-                <p className="text-muted-foreground">
-                  Redacted: <span className="font-mono">{example.redacted.join(", ")}</span>
-                </p>
-              )}
-              <ul className="space-y-1">
-                {example.errors.map((error) => (
-                  <li key={`${error.pointer}:${error.keyword}`}>
-                    <span className="font-mono">{error.pointer}</span> ({error.keyword}): {error.message}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          );
-        })}
-      </section>
+          <section aria-labelledby="evidence" className="space-y-5">
+            <h2 id="evidence" className="text-lg font-bold">
+              Evidence
+            </h2>
+            <p data-testid="evidence-summary">{evidenceSummary(change)}</p>
+            <EvidenceMeter
+              rows={[
+                { label: "Reached it", recorded: evidence.checked.recorded, synthetic: evidence.checked.synthetic },
+                {
+                  label: "Fail because of it",
+                  recorded: evidence.failed.recorded,
+                  synthetic: evidence.failed.synthetic,
+                },
+              ]}
+              scale={Math.max(checked, 1)}
+            />
+            <p className="text-sm text-ink-2">
+              Unknown: {evidence.unknown} (a failure only at a redacted value never counts as a failure).
+            </p>
+            {evidence.examples.map((example, number) => {
+              const omitted = omittedBody(example);
+              return (
+                <article
+                  key={example.sample}
+                  className="space-y-3 border-t border-rule pt-5"
+                  data-testid="example"
+                  aria-labelledby={`example-${example.sample}`}
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <ExhibitTag address={`E-${String(number + 1)}`} />
+                    <h3 id={`example-${example.sample}`} className="font-semibold">
+                      Failing sample: {example.origin}
+                      {example.line !== undefined && `, traffic line ${String(example.line)}`}
+                    </h3>
+                    {example.origin === "synthetic" && (
+                      <span className="text-sm text-ink-2">generated from the old contract, not real traffic</span>
+                    )}
+                  </div>
+                  <PayloadView
+                    payload={example.payload}
+                    errors={example.errors}
+                    redacted={example.redacted}
+                    label={`Sample ${String(number + 1)}, with each error under the line it points at`}
+                  />
+                  {omitted !== undefined && <p className="font-mono text-xs text-ink-2">{omitted}</p>}
+                </article>
+              );
+            })}
+          </section>
+        </div>
 
-      {change.suppression === undefined && actor.kind === "user" && can(actor, "suppressions:write") && (
-        <section aria-labelledby="suppress" className={ui.panel}>
-          <h2 id="suppress" className="font-semibold">
-            Suppress this change
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Accept it for this project until a date, with a reason. It stays in every report, marked as suppressed, and
-            stops counting towards the gate of the project&apos;s server-side runs from the next one.
-          </p>
-          <div className="mt-4 max-w-md">
+        {canSuppress && (
+          <aside
+            aria-labelledby="suppress"
+            className="h-fit space-y-3 rounded-md border border-dashed border-ink-3 bg-paper p-5 lg:sticky lg:top-6"
+          >
+            <h2 id="suppress" className="text-lg font-bold">
+              Suppress this change
+            </h2>
+            <p className="text-sm text-ink-2">
+              A waiver for this project until a date, with a reason. The change stays in every report, marked as
+              suppressed, and stops counting towards the gate of the project&apos;s server-side runs from the next one.
+            </p>
             <ActionForm action={suppressChangeAction.bind(null, org, project, change.id)} submit="Suppress">
-              <div>
-                <label htmlFor="reason" className={ui.label}>
+              <div className="space-y-1.5">
+                <label htmlFor="reason" className={labelClass}>
                   Reason (at least 10 characters)
                 </label>
-                <input id="reason" name="reason" required minLength={10} maxLength={500} className={ui.input} />
+                <input id="reason" name="reason" required minLength={10} maxLength={500} className={controlClass} />
               </div>
-              <div>
-                <label htmlFor="expires" className={ui.label}>
+              <div className="space-y-1.5">
+                <label htmlFor="expires" className={labelClass}>
                   Until
                 </label>
-                <input id="expires" name="expiresAt" type="date" required min={today} className={ui.input} />
+                <input id="expires" name="expiresAt" type="date" required min={today} className={controlClass} />
               </div>
             </ActionForm>
-          </div>
-        </section>
-      )}
+          </aside>
+        )}
+      </div>
     </Shell>
   );
 }

@@ -8,6 +8,7 @@
     "noEmit": true,
     "incremental": true,
     "rewriteRelativeImportExtensions": false,
+    "allowImportingTsExtensions": true,
     "declaration": false,
     "declarationMap": false,
     "sourceMap": false,

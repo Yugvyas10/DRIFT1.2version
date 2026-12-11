@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { DEFAULT_LIMITS, parseDataText, sha256Hex } from "@drift/core";
 import { artifactKey } from "@drift/platform";
 import { revalidatePath } from "next/cache";
@@ -9,16 +10,18 @@ import type { Permission } from "@/server/auth/permissions";
 import { authorize } from "@/server/auth/require-auth";
 import { db, startRun, store } from "@/server/context";
 import { HttpError, parse } from "@/server/http";
+import { loadExample } from "@/server/examples";
 import { pageUser } from "@/server/page";
 import { createKey, revokeKey } from "@/server/services/keys";
 import { acceptInvitation, changeRole, invite, removeMember } from "@/server/services/members";
 import { createOrg } from "@/server/services/orgs";
 import { createProject } from "@/server/services/projects";
-import { rerun } from "@/server/services/server-runs";
+import { createServerRun, rerun } from "@/server/services/server-runs";
 import { createSuppression, deleteSuppression } from "@/server/services/suppressions";
 import { deleteProjectPolicy, setProjectPolicy } from "@/server/services/policies";
 import { completeRun } from "@/server/services/runs";
 import { MAX_BROWSER_UPLOAD_BYTES, type RerunStage } from "@/lib/canvas";
+import { NO_COMMIT } from "@/lib/commit";
 import {
   InvitationAccept,
   InvitationCreate,
@@ -171,6 +174,19 @@ async function upload(form: FormData, field: string): Promise<{ name: string; te
   return { name: displayName(value.name), text: await value.text() };
 }
 
+/** The form's seed, if one was given: a whole number, 0 or more. */
+function seed(form: FormData): number | undefined {
+  const value = text(form, "seed");
+  if (value === undefined) return undefined;
+  if (!/^[0-9]{1,10}$/.test(value)) throw new HttpError(400, "Bad request", "seed: a whole number, 0 or more");
+  return Number(value);
+}
+
+/** What the server-run API needs to know about a file the browser sent: its name, hash and size. */
+function described(file: { name: string; text: string }) {
+  return { name: file.name, sha256: sha256Hex(file.text), size: Buffer.byteLength(file.text) };
+}
+
 /** A policy or ruleset file as data (YAML or JSON), parsed with the engine's safe parser and its limits. */
 function data(file: { name: string; text: string }, field: string): unknown {
   const parsed = parseDataText(file.text, file.name, DEFAULT_LIMITS);
@@ -183,6 +199,76 @@ function data(file: { name: string; text: string }, field: string): unknown {
     );
   }
   return parsed.value;
+}
+
+/**
+ * Starts a server-side run from the browser (the "New run" page): two contracts, and optionally traffic, a commit,
+ * a branch, fail-on and a seed. It uses the same service as `POST /api/v1/projects/{project}/runs`, so the run is
+ * the same as one started with `drift run`: the server stores each file under its SHA-256, then completes the run,
+ * which checks the hashes from storage and queues it for the worker. Without a commit the run records NO_COMMIT,
+ * which the pages show as "none". Together the files may be at most 25 MiB; larger ones go through `drift run`.
+ * With `example` set, the repository's example contracts are used instead of uploaded files (src/server/examples.ts).
+ */
+export async function startRunAction(org: string, project: string, _: FormState, form: FormData): Promise<FormState> {
+  let runId: string | undefined;
+  const result = await attempt(async () => {
+    const actor = await actorIn(org, "runs:write");
+    // "Use an example" runs the repository's example contracts instead of uploaded files (read on the server).
+    const exampleId = text(form, "example");
+    const example = exampleId === undefined ? undefined : await loadExample(exampleId);
+    if (exampleId !== undefined && !example) throw new HttpError(400, "Bad request", "example: unknown example");
+    const base = example ? example.base : await upload(form, "base");
+    const head = example ? example.head : await upload(form, "head");
+    if (!base || !head) {
+      throw new HttpError(400, "Bad request", "Choose both contracts: the old one (base) and the new one (head)");
+    }
+    const traffic = example ? example.traffic : await upload(form, "traffic");
+    const total = [base, head, traffic].reduce((sum, file) => sum + (file ? Buffer.byteLength(file.text) : 0), 0);
+    if (total > MAX_BROWSER_UPLOAD_BYTES) {
+      throw new HttpError(
+        413,
+        "Too large",
+        "Together the files may be at most 25 MiB here; use drift run for larger ones"
+      );
+    }
+    const commit = text(form, "commit")?.toLowerCase();
+    if (commit !== undefined && !/^[0-9a-f]{40}$/.test(commit)) {
+      throw new HttpError(400, "Bad request", "commit: the full 40-character SHA, or leave it empty");
+    }
+    const body: Record<string, unknown> = {
+      trigger: "manual",
+      commit: commit ?? NO_COMMIT,
+      base: described(base),
+      head: described(head),
+    };
+    const files = [
+      { text: base.text, contentType: "application/yaml" },
+      { text: head.text, contentType: "application/yaml" },
+    ];
+    if (traffic) {
+      const format = /\.(har|json)$/i.test(traffic.name) ? "har" : "jsonl";
+      body.traffic = { ...described(traffic), format };
+      files.push({ text: traffic.text, contentType: format === "har" ? "application/json" : "application/x-ndjson" });
+    }
+    const branch = text(form, "branch");
+    if (branch !== undefined) body.branch = branch;
+    const failOn = text(form, "failOn");
+    if (failOn !== undefined) body.failOn = failOn;
+    const chosen = seed(form);
+    if (chosen !== undefined) body.seed = chosen;
+    // A fresh key: each submission is a new run (the API needs one; the form has nothing to replay).
+    const created = await createServerRun(db, store, actor, project, `web:${randomUUID()}`, body, startRun);
+    for (const pending of created.uploads) {
+      const file = files.find((candidate) => sha256Hex(candidate.text) === pending.sha256);
+      if (file) await store.putText(artifactKey(actor.orgId, pending.sha256), file.text, file.contentType);
+    }
+    if (created.run.status === "uploading") await completeRun(db, store, actor, created.run.id, startRun);
+    runId = created.run.id;
+    revalidatePath(`/dashboard/${org}/${project}`);
+    return undefined;
+  });
+  if (runId !== undefined) redirect(`/dashboard/${org}/${project}/runs/${runId}`);
+  return result;
 }
 
 /**
@@ -211,23 +297,15 @@ export async function rerunStageAction(
       }
       if (traffic) {
         const format = /\.(har|json)$/i.test(traffic.name) ? "har" : "jsonl";
-        body.traffic = {
-          name: traffic.name,
-          sha256: sha256Hex(traffic.text),
-          size: Buffer.byteLength(traffic.text),
-          format,
-        };
+        body.traffic = { ...described(traffic), format };
         files.push({ text: traffic.text, contentType: format === "har" ? "application/json" : "application/x-ndjson" });
       } else if (form.get("dropTraffic") === "on") {
         body.traffic = null;
       }
     }
     if (stage === "corpus" || stage === "verify") {
-      const seed = text(form, "seed");
-      if (seed !== undefined) {
-        if (!/^[0-9]{1,10}$/.test(seed)) throw new HttpError(400, "Bad request", "seed: a whole number, 0 or more");
-        body.seed = Number(seed);
-      }
+      const chosen = seed(form);
+      if (chosen !== undefined) body.seed = chosen;
     }
     if (stage === "classify") {
       const policy = await upload(form, "policy");

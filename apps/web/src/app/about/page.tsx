@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "About" };
 /** Who builds DRIFT, and the rules it is built by (Q11). */
 export default function AboutPage() {
   return (
-    <MarketingShell title="About DRIFT">
+    <MarketingShell title="About DRIFT" current="/about">
       <Topic id="what" title="What it is">
         <p>
           DRIFT is an API contract compatibility gate for CI/CD, built as an engineering design and innovation project

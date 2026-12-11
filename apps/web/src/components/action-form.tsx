@@ -2,7 +2,9 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/app/actions";
-import { ui } from "./ui";
+import { Button } from "./ui/button";
+import { CopyButton } from "./ui/copy-button";
+import { Notice } from "./ui/misc";
 
 /**
  * A form bound to a server action. Shows the action's error, and its secret (a new API key or invitation token)
@@ -27,26 +29,28 @@ export function ActionForm({
     <form action={formAction} className={quiet ? "inline" : "space-y-4"}>
       {children}
       {state.error !== undefined && (
-        <p role="alert" className={ui.error}>
+        <Notice tone="breaking" role="alert">
           {state.error}
-        </p>
+        </Notice>
       )}
       {state.notice !== undefined && (
-        <p role="status" className="rounded-md border border-safe/40 bg-safe/10 px-3 py-2 text-sm text-safe">
+        <Notice tone="safe" role="status">
           {state.notice}
-        </p>
+        </Notice>
       )}
       {state.secret !== undefined && secretLabel !== undefined && (
-        <div role="status" className="rounded-md border border-safe/40 bg-safe/10 p-3 text-sm">
-          <p className="font-medium text-safe">Copy this {secretLabel} now. It is not shown again.</p>
-          <code data-testid="secret" className="mt-2 block font-mono text-xs break-all text-foreground">
-            {state.secret}
-          </code>
-        </div>
+        <Notice tone="safe" role="status" title={`Copy this ${secretLabel} now. It is not shown again.`}>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <code data-testid="secret" className="min-w-0 flex-1 font-mono text-xs break-all text-ink">
+              {state.secret}
+            </code>
+            <CopyButton text={state.secret} />
+          </div>
+        </Notice>
       )}
-      <button type="submit" disabled={pending} className={quiet ? ui.buttonQuiet : ui.button}>
+      <Button type="submit" pending={pending} variant={quiet ? "quiet" : "primary"} size={quiet ? "sm" : "md"}>
         {pending ? "Working…" : submit}
-      </button>
+      </Button>
     </form>
   );
 }

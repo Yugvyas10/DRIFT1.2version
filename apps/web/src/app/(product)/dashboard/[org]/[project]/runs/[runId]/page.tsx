@@ -6,7 +6,9 @@ import { ChangesTable, isChangeFilter } from "@/components/run/changes-table";
 import { inspectorPanels } from "@/components/run/inspectors";
 import { RunCanvas } from "@/components/run-canvas";
 import { NotAllowed, Shell } from "@/components/shell";
-import { ui } from "@/components/ui";
+import { LinkButton } from "@/components/ui/button";
+import { Notice } from "@/components/ui/misc";
+import { GateStamp, VerdictChip } from "@/components/ui/verdict";
 import { CANVAS_STAGES, type CanvasStageId, type EngineStageState } from "@/lib/canvas";
 import { can } from "@/server/auth/actor";
 import { db, store } from "@/server/context";
@@ -15,8 +17,25 @@ import { pageActor, pageUser } from "@/server/page";
 import { listArtifacts, loadReport } from "@/server/services/run-detail";
 import { getRun, type RunView } from "@/server/services/runs";
 import { listStages, type StageView } from "@/server/services/server-runs";
+import { NO_COMMIT, shortCommit } from "@/lib/commit";
 
 export const metadata: Metadata = { title: "Run" };
+
+/** What a failed run's error category means, and what to do next (REDESIGN_PLAN §6.3). */
+const FAILURE: Partial<Record<string, { title: string; next: string }>> = {
+  invalid_spec: {
+    title: "a contract could not be read",
+    next: "Check the contract with drift validate (OpenAPI 3.0 or 3.1, one file, no remote references), then start a new run.",
+  },
+  invalid_input: {
+    title: "an input was refused",
+    next: "Fix the file the message names (traffic, policy or rules), then re-run from that stage or start a new run.",
+  },
+  internal: {
+    title: "the platform failed",
+    next: "The platform gave up after its retries. Start the run again; for very large files use drift run, or run drift compare locally.",
+  },
+};
 
 function engineState(stage: StageView): EngineStageState {
   const duration =
@@ -72,56 +91,98 @@ export default async function RunPage({
     CANVAS_STAGES.find((info) => info.id === query.stage)?.id ?? (run.status === "complete" ? "report" : "ingest");
   const panels = inspectorPanels({ org, project, run, stages, report, artifacts, canRerun: can(actor, "runs:write") });
 
+  // "Run of petstore · main · 3f2a9c1"; the commit is left out when the run recorded none.
+  const title = [`Run of ${project}`, run.branch, run.commit === NO_COMMIT ? undefined : shortCommit(run.commit)]
+    .filter((part) => part !== undefined && part !== "")
+    .join(" · ");
+  const diffHref = `${basePath}/diff`;
+
   return (
-    <Shell user={user} org={org} title={`Run ${run.id}`}>
-      <section className={`${ui.panel} space-y-2 text-sm`} aria-label="Run">
-        <p>
-          <Link className="text-muted-foreground hover:text-foreground" href={`/dashboard/${org}/${project}`}>
-            ← Runs of {project}
-          </Link>
-        </p>
-        <p>
-          Status: <span data-testid="run-status">{run.status}</span> ·{" "}
-          {run.mode === "server" ? "run on the platform" : "uploaded from CI or a machine"} · {run.trigger} · commit{" "}
-          <span className="font-mono">{run.commit.slice(0, 7)}</span>
-          {run.branch !== undefined && (
-            <>
-              {" "}
-              on <span className="font-mono">{run.branch}</span>
-            </>
-          )}
-          {run.pullRequest !== undefined && ` · PR ${String(run.pullRequest)}`}
-          {run.parentRunId !== undefined && (
-            <>
-              {" "}
-              · re-run of{" "}
-              <Link
-                className="font-mono hover:text-primary"
-                href={`/dashboard/${org}/${project}/runs/${run.parentRunId}`}
-              >
-                {run.parentRunId}
-              </Link>
-            </>
-          )}
-        </p>
-        {run.gate !== undefined && run.summary !== undefined && (
-          <p data-testid="gate">
-            Gate{" "}
-            <span className={run.gate.passed ? "text-safe" : "text-breaking"}>
-              {run.gate.passed ? "passed" : "failed"}
-            </span>{" "}
-            (fails on {run.gate.failOn}): <span className="text-breaking">{run.summary.breaking} breaking</span>,{" "}
-            <span className="text-risky">{run.summary.risky} risky</span>,{" "}
-            <span className="text-safe">{run.summary.safe} safe</span>, {run.summary.suppressed} suppressed · semver{" "}
-            {run.semver}
+    <Shell
+      user={user}
+      org={org}
+      title={title}
+      live={live}
+      crumbs={[
+        { label: "Organisations", href: "/dashboard" },
+        { label: org, href: `/dashboard/${org}` },
+        { label: project, href: `/dashboard/${org}/${project}` },
+      ]}
+      actions={
+        report !== undefined && run.mode === "server" ? (
+          <LinkButton href={diffHref} variant="secondary" size="sm">
+            Contract diff
+          </LinkButton>
+        ) : undefined
+      }
+    >
+      <section aria-label="Run" className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+        <div className="space-y-3 text-sm">
+          <p className="font-mono text-xs break-all text-ink-2">{run.id}</p>
+          <p>
+            <span className="text-ink-2">Status</span>{" "}
+            <span data-testid="run-status" className="font-semibold">
+              {run.status}
+            </span>
           </p>
-        )}
-        {run.error !== undefined && (
-          <p role="alert" className={ui.error}>
-            The run failed ({run.error.category}): {run.error.message}
+          <p className="text-ink-2">
+            {run.mode === "server" ? "run on the platform" : "uploaded from CI or a machine"} · {run.trigger} · commit{" "}
+            <span className="font-mono text-ink">{shortCommit(run.commit)}</span>
+            {run.branch !== undefined && (
+              <>
+                {" "}
+                on <span className="font-mono text-ink">{run.branch}</span>
+              </>
+            )}
+            {run.pullRequest !== undefined && ` · PR ${String(run.pullRequest)}`}
+            {run.parentRunId !== undefined && (
+              <>
+                {" "}
+                · re-run of{" "}
+                <Link
+                  className="font-mono text-stamp underline"
+                  href={`/dashboard/${org}/${project}/runs/${run.parentRunId}`}
+                >
+                  {run.parentRunId}
+                </Link>
+              </>
+            )}
           </p>
+          {run.gate !== undefined && run.summary !== undefined && (
+            <div data-testid="gate" className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-1">
+              <span className="sr-only">{run.gate.passed ? "Gate passed" : "Gate failed"}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <VerdictChip severity="BREAKING" count={run.summary.breaking} />
+                <VerdictChip severity="RISKY" count={run.summary.risky} />
+                <VerdictChip severity="SAFE" count={run.summary.safe} />
+              </span>
+              <span className="text-ink-2">
+                {run.summary.suppressed} suppressed · semver {run.semver} · fails on {run.gate.failOn}
+              </span>
+            </div>
+          )}
+        </div>
+        {run.gate !== undefined && (
+          <GateStamp
+            passed={run.gate.passed}
+            size="lg"
+            land
+            decorative
+            className="justify-self-start max-sm:border-[3px] max-sm:px-3 max-sm:py-1 max-sm:text-3xl md:justify-self-end"
+          />
         )}
       </section>
+
+      {run.error !== undefined && (
+        <Notice
+          tone="breaking"
+          role="alert"
+          title={`The run failed: ${FAILURE[run.error.category]?.title ?? run.error.category}`}
+        >
+          <p className="font-mono text-[13px] break-words text-ink">{run.error.message}</p>
+          <p className="mt-2">{FAILURE[run.error.category]?.next ?? FAILURE.internal?.next}</p>
+        </Notice>
+      )}
 
       <RunCanvas
         key={`${run.status}:${String(stages.length)}`}

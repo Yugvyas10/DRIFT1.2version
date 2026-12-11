@@ -1,0 +1,22 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": ["apps/web/src/components/ui/misc.tsx"],
+        "createdAt": "2026-12-11T08:57:50.011Z",
+        "reason": "Kbd keycap: 2px bottom border in neutral rule colour on rounded-sm is the intended key shape, not an accent border on a card"
+      }
+    ]
+  }
+}

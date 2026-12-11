@@ -58,6 +58,8 @@ export default async function globalSetup() {
       GITHUB_ID: "",
       GITHUB_SECRET: "",
       REDIS_URL: redisUrl,
+      // TEST-ONLY: lets route-states.spec.ts make a page fail (src/lib/e2e-faults.ts). Refused off localhost.
+      DRIFT_E2E_FAULTS: "1",
       ...s3,
     },
   });

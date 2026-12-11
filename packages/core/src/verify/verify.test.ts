@@ -4,7 +4,7 @@ import { buildCorpus } from "../corpus/corpus.ts";
 import { diffSpecs, type DiffResult } from "../diff/diff.ts";
 import type { SpecIR } from "../ingest/ir.ts";
 import { ingestObject, openapi, sharedComponentPair } from "../testing/specs.ts";
-import { DEFAULT_VERIFY_OPTIONS, isUnknown, matchMedia, verify, type Evidence } from "./verify.ts";
+import { DEFAULT_VERIFY_OPTIONS, isUnknown, matchMedia, verify, widestChoice, type Evidence } from "./verify.ts";
 
 type Doc = ReturnType<typeof openapi>;
 
@@ -359,5 +359,28 @@ describe("verify: examples in reports", () => {
     const [example] = byKind("schema.enum.value_added").examples;
     expect(example?.payload).toHaveProperty("body");
     expect(example?.bodyOmitted).toBeUndefined();
+  });
+});
+
+describe("widestChoice", () => {
+  it("is 1 with no recorded points", () => {
+    expect(widestChoice([])).toBe(1);
+    expect(widestChoice([{ seen: new Map() }])).toBe(1);
+  });
+
+  it("is the most choices across every plan", () => {
+    const plan = (...choices: number[]) => ({
+      seen: new Map(choices.map((count, index) => [`p${index}`, { choices: count, picked: 0 }])),
+    });
+    expect(widestChoice([plan(2, 5), plan(3)])).toBe(5);
+  });
+
+  // Regression: Stripe's contract (v2602 to v2604) has more points than a call accepts arguments; Math.max(...points)
+  // threw "Maximum call stack size exceeded" in the Verify stage.
+  it("handles more points than a function call accepts arguments", () => {
+    const seen = new Map<string, { choices: number; picked: number }>();
+    for (let index = 0; index < 500_000; index++) seen.set(`p${index}`, { choices: 2, picked: 0 });
+    seen.set("wide", { choices: 7, picked: 0 });
+    expect(widestChoice([{ seen }])).toBe(7);
   });
 });

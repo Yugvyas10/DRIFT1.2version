@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isLocalAppUrl } from "./e2e-faults";
 
 /**
  * Environment the web app needs. Validated when Next.js loads `next.config.ts`, so `next dev`,
@@ -33,10 +34,19 @@ const WebEnvSchema = z
     S3_BUCKET: z.string().min(1),
     S3_ACCESS_KEY_ID: z.string().min(1),
     S3_SECRET_ACCESS_KEY: z.string().min(1),
+    /** TEST-ONLY: lets the Playwright suite make a page fail (`e2e-faults.ts`). Refused unless APP_URL is local. */
+    DRIFT_E2E_FAULTS: z
+      .enum(["0", "1"], { error: "DRIFT_E2E_FAULTS must be 0 or 1" })
+      .default("0")
+      .transform((value) => value === "1"),
   })
   .refine((env) => (env.GITHUB_ID === undefined) === (env.GITHUB_SECRET === undefined), {
     message: "GITHUB_ID and GITHUB_SECRET must be set together",
     path: ["GITHUB_ID"],
+  })
+  .refine((env) => !env.DRIFT_E2E_FAULTS || isLocalAppUrl(env.APP_URL), {
+    message: "DRIFT_E2E_FAULTS is for end-to-end tests only and needs a localhost APP_URL",
+    path: ["DRIFT_E2E_FAULTS"],
   });
 
 export type WebEnv = z.infer<typeof WebEnvSchema>;

@@ -50,7 +50,8 @@ test("register → organisation → project → API key shown once → drift com
   await page.getByLabel("Password").fill(account.password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText(account.email)).toBeVisible();
+  // The spine is rendered twice (the closed phone menu and the desktop sidebar): check the one on screen.
+  await expect(page.getByText(account.email).filter({ visible: true })).toBeVisible();
 
   // Create an organisation.
   const newOrg = page.getByRole("region", { name: "Create an organisation" });
