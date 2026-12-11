@@ -68082,6 +68082,15 @@ function requestFocus(anchor2) {
   }
 }
 var MAX_SWEEPS = 12;
+function widestChoice(plans) {
+  let widest = 1;
+  for (const plan of plans) {
+    for (const { choices } of plan.seen.values())
+      if (choices > widest)
+        widest = choices;
+  }
+  return widest;
+}
 function runPlans(focus, options, limit, generate2, steer) {
   const plans = [];
   const taken = /* @__PURE__ */ new Map();
@@ -68123,8 +68132,7 @@ function runPlans(focus, options, limit, generate2, steer) {
   for (const point of [...new Set(focus)].sort())
     vary(point);
   cap = Math.min(cap, limit);
-  const widest = () => Math.max(1, ...plans.flatMap((plan) => [...plan.seen.values()].map((seen) => seen.choices)));
-  for (let round2 = 1; round2 < widest() && round2 < MAX_SWEEPS; round2++) {
+  for (let round2 = 1; round2 < widestChoice(plans) && round2 < MAX_SWEEPS; round2++) {
     run3((_, choices) => (round2 + options.seed) % choices);
   }
   for (let pass = 0; pass < 2; pass++) {
