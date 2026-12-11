@@ -10,6 +10,8 @@ export const RATE_LIMITS = {
   login: { points: 10, duration: 300 },
   /** Registrations, per client address. */
   register: { points: 20, duration: 3600 },
+  /** AI explanations that miss the cache, per user: each one is a paid request to Anthropic (ADR-0012). */
+  ai: { points: 30, duration: 3600 },
 } as const;
 export type RateBucket = keyof typeof RATE_LIMITS;
 

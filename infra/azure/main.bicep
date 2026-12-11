@@ -61,6 +61,10 @@ param githubId string = ''
 @secure()
 param githubSecret string = ''
 
+@description('Anthropic API key for the optional "Explain with AI" button on change pages (ADR-0012); empty keeps it off.')
+@secure()
+param anthropicApiKey string = ''
+
 @description('Log Analytics daily ingestion cap in GB. 5 GB a month is free; this keeps a runaway log well below it.')
 param logDailyCapGb string = '0.15'
 
@@ -76,6 +80,8 @@ var registries = empty(registryUsername)
     ]
 var registrySecrets = empty(registryUsername) ? [] : [{ name: 'registry-password', value: registryPassword }]
 var githubSecrets = empty(githubId) ? [] : [{ name: 'github-secret', value: githubSecret }]
+var anthropicSecrets = empty(anthropicApiKey) ? [] : [{ name: 'anthropic-api-key', value: anthropicApiKey }]
+var anthropicEnv = empty(anthropicApiKey) ? [] : [{ name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }]
 var githubEnv = empty(githubId)
   ? []
   : [
@@ -190,7 +196,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
           { name: 's3-secret-access-key', value: s3SecretAccessKey }
         ],
         registrySecrets,
-        githubSecrets
+        githubSecrets,
+        anthropicSecrets
       )
       registries: registries
     }
@@ -201,7 +208,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
           name: 'web'
           image: platformImage
           command: ['/app/infra/container/web.sh']
-          env: concat(sharedEnv, githubEnv, [
+          env: concat(sharedEnv, githubEnv, anthropicEnv, [
             { name: 'APP_URL', value: appUrl }
             { name: 'AUTH_SECRET', secretRef: 'auth-secret' }
           ])

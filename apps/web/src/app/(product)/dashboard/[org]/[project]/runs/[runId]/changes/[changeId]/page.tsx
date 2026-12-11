@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { suppressChangeAction } from "@/app/actions";
+import { explainChangeAction } from "@/app/ai-actions";
 import { ActionForm } from "@/components/action-form";
 import { NotAllowed, Shell } from "@/components/shell";
+import { AiExplain } from "@/components/run/ai-explain";
 import { ChangeKeys } from "@/components/run/change-keys";
 import { EvidenceMeter } from "@/components/run/evidence-meter";
 import { PayloadView } from "@/components/run/payload-view";
@@ -14,7 +16,7 @@ import { controlClass, labelClass } from "@/components/ui/field";
 import { Kbd } from "@/components/ui/misc";
 import { VerdictStamp } from "@/components/ui/verdict";
 import { can } from "@/server/auth/actor";
-import { db, store } from "@/server/context";
+import { aiEnabled, db, store } from "@/server/context";
 import { HttpError } from "@/server/http";
 import { pageActor, pageUser } from "@/server/page";
 import { loadReport } from "@/server/services/run-detail";
@@ -28,7 +30,8 @@ const DIFF_PAGE_SIZE = 50;
 /**
  * One change of a run (PLAN M7, REDESIGN_PLAN §6.4): the verdict stamp, what changed, the rule and its rationale,
  * an evidence meter from the real counts, and each failing sample as an exhibit with its errors pinned to their
- * lines. `[` and `]` open the previous and next change.
+ * lines. `[` and `]` open the previous and next change. When the site has an ANTHROPIC_API_KEY, an "Explain with AI"
+ * button asks for a plain-language reading of the change (ADR-0012); it never changes the label.
  */
 export default async function ChangePage({
   params,
@@ -155,6 +158,8 @@ export default async function ChangePage({
               </p>
             )}
           </section>
+
+          {aiEnabled && <AiExplain action={explainChangeAction.bind(null, org, project, runId, change.id)} />}
 
           <section aria-labelledby="evidence" className="space-y-5">
             <h2 id="evidence" className="text-lg font-bold">

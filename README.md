@@ -46,6 +46,7 @@ packages/core           engine (pure; I/O only through injected adapters)
 packages/report-schema  drift-report/v1 contract
 packages/rules          classification rules as versioned data
 packages/cli            the `drift` command
+packages/explainer      optional AI explainer (`drift explain --ai`, the web change page)
 packages/github-action  GitHub Action (M4): runs the gate in a pull request
 packages/db             Prisma schema, migrations and client
 packages/bench          benchmarks that produce every published number (M1, M3, M8)

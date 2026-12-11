@@ -23,6 +23,7 @@
   "dependencies": {
     "@drift/core": "workspace:*",
     "@drift/db": "workspace:*",
+    "@drift/explainer": "workspace:*",
     "@drift/platform": "workspace:*",
     "@drift/report-schema": "workspace:*",
     "bcryptjs": "3.0.3",

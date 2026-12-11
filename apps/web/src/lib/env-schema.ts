@@ -34,6 +34,11 @@ const WebEnvSchema = z
     S3_BUCKET: z.string().min(1),
     S3_ACCESS_KEY_ID: z.string().min(1),
     S3_SECRET_ACCESS_KEY: z.string().min(1),
+    /**
+     * Anthropic API key for the optional "Explain with AI" button on change pages (ADR-0012). Unset: the button is
+     * not shown and nothing is ever sent to Anthropic.
+     */
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
     /** TEST-ONLY: lets the Playwright suite make a page fail (`e2e-faults.ts`). Refused unless APP_URL is local. */
     DRIFT_E2E_FAULTS: z
       .enum(["0", "1"], { error: "DRIFT_E2E_FAULTS must be 0 or 1" })

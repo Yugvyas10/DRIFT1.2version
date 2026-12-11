@@ -80,10 +80,12 @@ export default defineConfig(
                 "@drift/cli",
                 "@drift/github-action",
                 "@drift/db",
+                "@drift/explainer",
                 "@drift/platform",
                 "@drift/bench",
                 "@drift/web",
                 "@drift/worker",
+                "@anthropic-ai/*",
               ],
               message: "packages/core may depend only on @drift/report-schema and @drift/rules (PLAN §3.2).",
             },
@@ -114,10 +116,39 @@ export default defineConfig(
                 "@drift/cli",
                 "@drift/github-action",
                 "@drift/db",
+                "@drift/explainer",
                 "@drift/platform",
                 "@drift/bench",
               ],
               message: "report-schema and rules are leaf packages (PLAN §3.2).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The AI explainer (ADR-0010, ADR-0012) reads a classified change and nothing else: no engine, storage or app code,
+    // so it cannot reach a sample body or set a label.
+    files: ["packages/explainer/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@drift/core",
+                "@drift/rules",
+                "@drift/cli",
+                "@drift/github-action",
+                "@drift/db",
+                "@drift/platform",
+                "@drift/bench",
+                "@drift/web",
+                "@drift/worker",
+              ],
+              message: "packages/explainer may depend only on @drift/report-schema and the Anthropic SDK (ADR-0012).",
             },
           ],
         },
