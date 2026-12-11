@@ -1,6 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { compare, omittedBody } from "@drift/core";
 import { ExitCode, Report, type ClassifiedChange } from "@drift/report-schema";
+import {
+  aiExplainerInput,
+  AiExplainerError,
+  anthropicExplainer,
+  renderAiExplanation,
+  type Explainer,
+} from "../ai-explainer.ts";
 import { absolute, displayPath } from "../fs-reader.ts";
 import { describeZod, UsageError } from "../inputs.ts";
 import type { CliIo } from "../program.ts";
@@ -10,6 +17,8 @@ export interface ExplainFlags extends Omit<CompareFlags, "format" | "out"> {
   /** A saved `drift compare --format json` report, instead of comparing again. */
   report?: string;
   format: "text" | "json";
+  /** Also ask an AI model for a plain-language explanation (ADR-0010). Off by default. */
+  ai?: boolean;
 }
 
 async function reportFrom(flags: ExplainFlags, cwd: string): Promise<Report> {
@@ -74,8 +83,18 @@ export function renderExplanation(change: ClassifiedChange): string {
   return text;
 }
 
-/** `drift explain <change-id>`: everything DRIFT knows about one change. Accepts a unique id prefix. */
-export async function explainCommand(id: string, flags: ExplainFlags, io: CliIo, cwd: string): Promise<ExitCode> {
+/**
+ * `drift explain <change-id>`: everything DRIFT knows about one change. Accepts a unique id prefix. With `--ai`, an
+ * AI explanation follows the engine's facts; if it cannot be had, the facts are still printed and the reason goes to
+ * stderr with a non-zero exit. `explainer` is injected by tests.
+ */
+export async function explainCommand(
+  id: string,
+  flags: ExplainFlags,
+  io: CliIo,
+  cwd: string,
+  explainer: Explainer = anthropicExplainer
+): Promise<ExitCode> {
   let report: Report;
   try {
     report = await reportFrom(flags, cwd);
@@ -94,6 +113,19 @@ export async function explainCommand(id: string, flags: ExplainFlags, io: CliIo,
     return ExitCode.UsageError;
   }
   const [change] = matches as [ClassifiedChange];
-  io.stdout(flags.format === "json" ? `${JSON.stringify(change, null, 2)}\n` : renderExplanation(change));
-  return ExitCode.Pass;
+  if (flags.ai !== true) {
+    io.stdout(flags.format === "json" ? `${JSON.stringify(change, null, 2)}\n` : renderExplanation(change));
+    return ExitCode.Pass;
+  }
+  if (flags.format === "text") io.stdout(renderExplanation(change));
+  try {
+    const ai = await explainer(aiExplainerInput(change));
+    io.stdout(flags.format === "json" ? `${JSON.stringify({ change, ai }, null, 2)}\n` : renderAiExplanation(ai));
+    return ExitCode.Pass;
+  } catch (error) {
+    if (!(error instanceof AiExplainerError)) throw error;
+    if (flags.format === "json") io.stdout(`${JSON.stringify({ change }, null, 2)}\n`);
+    io.stderr(`drift: no AI explanation: ${error.message}\n`);
+    return error.exitCode;
+  }
 }

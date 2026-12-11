@@ -499,6 +499,8 @@ Owners: P4 (App, bench), P3 (webhook → queue plumbing), P2 (App permissions, w
 
 Consumer blast radius (affected `clientId`s), migration guide in the PR comment, suggested non-breaking alternative, production drift monitoring, optional LLM explainer (grounded only in stored evidence, off by default, never decides severity).
 
+**Amended 2026-12-11 by P4:** the optional LLM explainer was started ahead of M8 for the end-semester review, as `drift explain <id> --ai` only ([ADR-0010](adr/0010-optional-ai-explainer.md)). Model-proposed samples for the Corpus stage are written up as [ADR-0011](adr/0011-model-proposed-evidence.md) (Proposed, not built).
+
 ### Cut line if time runs short
 
 We protect M0–M4 plus the mutation benchmark first. That alone satisfies "block a breaking PR with evidence" and "reproducible accuracy vs a baseline". M5–M7 deliver the deck's canvas, real-time and multi-tenancy objectives. M8's App mode is the first thing to drop.
@@ -550,6 +552,7 @@ Versions are **checked and pinned at install time** in the milestone that introd
 | oasdiff (Docker image, pinned digest)                                                                                                                    | bench only                        | The baseline tool for comparison; never a runtime dependency.                                                                                                          |
 | Jaeger 2.21.0 (container, `tracing` profile, M6)                                                                                                         | infra (dev)                       | Local trace viewer for the OTel acceptance check.                                                                                                                      |
 | Impeccable 4.13.8 (agent skill, not an npm dependency; `.claude/skills/impeccable`, 2026-12-11)                                                          | web UI (dev tooling)              | Design guidance and design checks for the coding agent when it changes `apps/web`; product truth for it lives in `apps/web/PRODUCT.md`. Nothing ships in the app.      |
+| @anthropic-ai/sdk 1.19.0 (2026-12-11)                                                                                                                    | cli                               | Official SDK for the opt-in `drift explain --ai` (ADR-0010); loaded only with `--ai`, never by the engine, Action or web.                                              |
 
 ## 9. Risks
 
@@ -603,3 +606,5 @@ Versions are **checked and pinned at install time** in the milestone that introd
 | [0007](adr/0007-auth-library.md)                       | Authentication library (next-auth v4)             | Accepted                                     |
 | [0008](adr/0008-hosting.md)                            | Hosting on Fly.io, Neon and Cloudflare R2         | Accepted; Fly.io parts superseded by 0009    |
 | [0009](adr/0009-azure-container-apps.md)               | Web app and worker on Azure Container Apps        | Accepted                                     |
+| [0010](adr/0010-optional-ai-explainer.md)              | Optional AI explainer that never decides severity | Accepted                                     |
+| [0011](adr/0011-model-proposed-evidence.md)            | Model-proposed samples for the Corpus stage       | Proposed (not built)                         |
