@@ -116,7 +116,7 @@ export default async function DiffPage({
           const at = lines.get(change.id) ?? {};
           const tone = LABEL_STYLE[change.severity];
           return (
-            <li key={change.id} className="glass-panel rounded-lg" data-testid="diff-change">
+            <li key={change.id} className="sheet-panel" data-testid="diff-change">
               <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border/60 px-4 py-3 text-sm">
                 <span className={tone}>{change.severity}</span>
                 <Link className="font-medium hover:text-primary" href={`${runPath}/changes/${change.id}`}>

@@ -1,14 +1,17 @@
-/** Shared class names of the app's forms and tables (the design tokens are in app/globals.css). */
+import { buttonClass } from "./ui/button";
+import { controlClass, labelClass } from "./ui/field";
+
+/**
+ * Shared class names of the pages not yet rebuilt on the components in ./ui/ (REDESIGN_PLAN §5.2). They draw on
+ * the same Case file tokens, so every page shares one look while the pages move to the components.
+ */
 export const ui = {
-  input:
-    "w-full rounded-md border border-border bg-background-2 px-3 py-2 text-sm placeholder:text-muted-foreground/60",
-  label: "block text-sm font-medium",
-  button:
-    "inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50",
-  buttonQuiet:
-    "inline-flex items-center justify-center rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50",
-  panel: "glass-panel rounded-lg p-6",
-  th: "px-3 py-2 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase",
-  td: "px-3 py-2 text-sm",
-  error: "rounded-md border border-breaking/40 bg-breaking/10 px-3 py-2 text-sm text-breaking",
+  input: controlClass,
+  label: labelClass,
+  button: buttonClass({ variant: "primary" }),
+  buttonQuiet: buttonClass({ variant: "quiet", size: "sm" }),
+  panel: "sheet-panel p-6",
+  th: "px-3 py-2 text-left text-xs font-semibold tracking-wide text-ink-2 uppercase font-narrow",
+  td: "px-3 py-2.5 text-sm",
+  error: "rounded-md border border-breaking/50 bg-breaking-tint px-3 py-2 text-sm text-breaking",
 } as const;

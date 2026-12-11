@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Docs" };
 /** How to use DRIFT (Q11): the CLI, the GitHub Action and the platform. Full references live in the repository. */
 export default function DocsPage() {
   return (
-    <MarketingShell title="Using DRIFT">
+    <MarketingShell title="Using DRIFT" current="/docs">
       <p className="text-muted-foreground">
         DRIFT compares two versions of an OpenAPI 3.0 or 3.1 contract and labels every change. A change is{" "}
         <strong className="text-breaking">BREAKING</strong> only when a sample that the old contract accepts fails

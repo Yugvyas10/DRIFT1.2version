@@ -22,7 +22,13 @@ export async function drift(args: string[], env: Record<string, string>) {
 
 export async function noAccessibilityViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  // Each violation names up to five offending elements, so a failure says where to look.
+  const where = (v: (typeof results.violations)[number]) =>
+    v.nodes
+      .slice(0, 5)
+      .map((node) => node.target.join(" "))
+      .join(", ");
+  expect(results.violations.map((v) => `${v.id}: ${v.help} [${where(v)}]`)).toEqual([]);
 }
 
 /** Collects the page's console errors; the tests expect none. */

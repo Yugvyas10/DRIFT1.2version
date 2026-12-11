@@ -1,4 +1,4 @@
-import { Logo } from "@/components/logo";
+import { PublicHeader } from "@/components/public-header";
 
 /*
  * Marketing landing page. It describes what DRIFT does and what exists so far. No run results, numbers or
@@ -66,55 +66,24 @@ const TEAM = ["Prathamesh Yewale", "Yug Vyas", "Tanishq Chavan", "Pruthvi Gangap
 export default function HomePage() {
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-border/60 bg-background/70 backdrop-blur-xl">
-        <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <a href="#top" className="flex items-center gap-2.5 font-semibold tracking-tight">
-            <Logo className="size-7" />
-            <span>DRIFT</span>
-          </a>
-          <ul className="flex items-center gap-6 text-sm text-muted-foreground">
-            <li className="hidden sm:block">
-              <a className="hover:text-foreground" href="#labels">
-                Labels
-              </a>
-            </li>
-            <li className="hidden sm:block">
-              <a className="hover:text-foreground" href="#how-it-works">
-                How it works
-              </a>
-            </li>
-            <li className="hidden sm:block">
-              <a className="hover:text-foreground" href="/docs">
-                Docs
-              </a>
-            </li>
-            <li className="hidden sm:block">
-              <a className="hover:text-foreground" href="/about">
-                About
-              </a>
-            </li>
-            <li>
-              <span className="rounded-full border border-risky/40 bg-risky/10 px-3 py-1 text-xs font-medium text-risky">
-                In development
-              </span>
-            </li>
-            <li>
-              <a className="hover:text-foreground" href="/login">
-                Sign in
-              </a>
-            </li>
-          </ul>
-        </nav>
-      </header>
+      <PublicHeader
+        homeHref="#top"
+        links={[
+          { label: "Labels", href: "#labels" },
+          { label: "How it works", href: "#how-it-works" },
+          { label: "Docs", href: "/docs" },
+          { label: "About", href: "/about" },
+        ]}
+      />
 
       <main id="top">
-        <section className="grid-bg relative overflow-hidden">
+        <section className="relative overflow-hidden">
           <div className="mx-auto max-w-6xl px-6 pt-24 pb-20 sm:pt-32">
             <p className="font-mono text-xs tracking-widest text-primary uppercase">
               API contract compatibility gate for CI/CD
             </p>
             <h1 className="mt-5 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-              Block breaking API changes <span className="gradient-text">with evidence.</span>
+              Block breaking API changes <span className="text-stamp">with evidence.</span>
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               DRIFT compares the old and new OpenAPI contract of a REST API inside your CI pipeline, checks recorded or
@@ -124,7 +93,7 @@ export default function HomePage() {
 
             <aside
               aria-label="Project status"
-              className="glass-panel mt-10 max-w-2xl rounded-lg p-5 text-sm leading-relaxed"
+              className="sheet-panel mt-10 max-w-2xl rounded-lg p-5 text-sm leading-relaxed"
             >
               <p className="font-medium text-risky">DRIFT is in development.</p>
               <p className="mt-1 text-muted-foreground">
@@ -137,7 +106,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <div className="hairline mx-auto max-w-6xl" />
+        <hr className="mx-auto max-w-6xl border-rule" />
 
         <section id="labels" aria-labelledby="labels-heading" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-20">
           <h2 id="labels-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -148,7 +117,7 @@ export default function HomePage() {
           </p>
           <ul className="mt-10 grid gap-4 md:grid-cols-3">
             {LABELS.map((label) => (
-              <li key={label.name} className="glass-panel rounded-lg p-6">
+              <li key={label.name} className="sheet-panel p-6">
                 <span
                   className={`inline-block rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${label.colour}`}
                 >
@@ -171,7 +140,7 @@ export default function HomePage() {
           </p>
           <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {STAGES.map((stage, index) => (
-              <li key={stage.name} className="glass-panel rounded-lg p-6">
+              <li key={stage.name} className="sheet-panel p-6">
                 <p className="font-mono text-xs text-primary">Stage {index + 1}</p>
                 <h3 className="mt-2 font-semibold">{stage.name}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{stage.detail}</p>

@@ -196,7 +196,7 @@ export function RunCanvas({
               onKeyDown={(event) => {
                 onKeyDown(event, index);
               }}
-              className={`glass-panel flex flex-col items-start gap-1 rounded-md border px-3 py-2 text-left text-sm transition ${STATUS_STYLE[state.status]} ${
+              className={`sheet-panel flex flex-col items-start gap-1 rounded-md border px-3 py-2 text-left text-sm transition ${STATUS_STYLE[state.status]} ${
                 isSelected ? "ring-2 ring-primary" : "hover:border-primary/50"
               }`}
             >
@@ -219,7 +219,7 @@ export function RunCanvas({
           aria-labelledby={`tab-${info.id}`}
           hidden={selected !== info.id}
           tabIndex={0}
-          className="glass-panel rounded-lg p-5"
+          className="sheet-panel p-5"
           data-testid="inspector"
         >
           {panels[info.id]}
