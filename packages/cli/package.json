@@ -28,8 +28,8 @@
     "drift": "./dist/bin.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.19.0",
     "@drift/core": "workspace:*",
+    "@drift/explainer": "workspace:*",
     "@drift/report-schema": "workspace:*",
     "commander": "15.0.0",
     "zod": "catalog:"

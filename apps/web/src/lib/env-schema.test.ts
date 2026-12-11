@@ -33,6 +33,12 @@ describe("parseWebEnv", () => {
     });
   });
 
+  it("leaves the AI explainer off unless ANTHROPIC_API_KEY is set, and treats an empty value as unset", () => {
+    expect(parseWebEnv(valid).ANTHROPIC_API_KEY).toBeUndefined();
+    expect(parseWebEnv({ ...valid, ANTHROPIC_API_KEY: "" }).ANTHROPIC_API_KEY).toBeUndefined();
+    expect(parseWebEnv({ ...valid, ANTHROPIC_API_KEY: "sk-ant-test" }).ANTHROPIC_API_KEY).toBe("sk-ant-test");
+  });
+
   it("keeps an explicit NODE_ENV", () => {
     expect(parseWebEnv({ ...valid, NODE_ENV: "production" }).NODE_ENV).toBe("production");
   });

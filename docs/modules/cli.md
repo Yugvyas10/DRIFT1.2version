@@ -81,7 +81,7 @@ Commander's parse errors map to 2. The tests cover every code.
 - `src/inputs.ts`: loading specs (file or git), traffic, rules and policy, with every failure as a usage error.
 - `src/git.ts`: git revisions as specs. `src/config.ts`: `drift.config`. `src/cache.ts`: the file-system stage cache, with atomic writes (temporary file, then rename).
 - `src/commands/explain.ts`, `rules.ts`, `corpus.ts`: the M3 commands.
-- `src/ai-explainer.ts`: `--ai` (ADR-0010). `aiExplainerInput` (the only data sent), the `AiExplanation` zod schema (no severity field), `anthropicExplainer` (one `client.beta.messages.parse` request with structured output and server-side refusal fallbacks; the `@anthropic-ai/sdk` import is dynamic, so only `--ai` loads it) and `renderAiExplanation`. `explainCommand` takes the explainer as a parameter, so `ai-explainer.test.ts` uses a fake and CI makes no network calls. `ai-explainer.client.test.ts` runs the real client with the SDK's request method mocked: the request it sends, refusals, cut-off answers, and how each SDK error class maps to an exit code (without echoing the SDK's error text).
+- `src/ai-explainer.ts`: `--ai` (ADR-0010). The input, prompt, schema and Anthropic client live in `@drift/explainer` ([module doc](explainer.md)), shared with the web app (ADR-0012); this file re-exports them and adds `anthropicExplainer` (the shared client with the CLI's messages and exit codes, `cliExplainerError`) and `renderAiExplanation`. `explainCommand` takes the explainer as a parameter, so `ai-explainer.test.ts` uses a fake and CI makes no network calls. `ai-explainer.client.test.ts` checks how each failure maps to a message and exit code; the SDK itself is tested in `@drift/explainer`.
 - `src/upload.ts`: `--upload`. `POST /api/v1/runs`, a PUT of each report file (JSON, Markdown, HTML, SARIF) to its pre-signed URL, then `…/complete`.
   - The API key comes from `DRIFT_API_KEY` only (a flag would put it in shell history and process lists) and is never printed.
   - It is sent over HTTPS only (plain HTTP is allowed for `localhost`), requests to the API never follow redirects, and it is not sent to the storage URLs.
@@ -103,7 +103,7 @@ Commander's parse errors map to 2. The tests cover every code.
 
 ## Questions an examiner might ask
 
-- **Can the AI explainer change a verdict?** No. It runs only for `drift explain --ai`, after the engine has labelled the change from evidence. Its answer has no severity field, is printed under the engine's facts with a "not part of the verdict" heading, and is not stored in the report. `compare`, the gate and the Action never call it.
+- **Can the AI explainer change a verdict?** No. It runs only for `drift explain --ai`, after the engine has labelled the change from evidence. Its answer has no severity field, is printed under the engine's facts with a "not part of the verdict" heading, and is not stored in the report. `compare`, the gate and the Action never call it. (The web app's change page can call the same explainer on request, ADR-0012.)
 - **What leaves the machine with `--ai`?** The change's metadata and the failing samples' validation errors (JSON pointers and messages), never payloads, so no traffic value is sent. `ai-explainer.test.ts` checks that no `payload` and no redacted placeholder is in what is sent, for every change of the petstore report.
 - **How is it tested without a key?** `explainCommand` takes the explainer as a parameter; tests pass a fake. The real client is type-checked against the pinned SDK and checked by hand.
 

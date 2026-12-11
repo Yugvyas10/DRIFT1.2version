@@ -18,6 +18,7 @@ export default defineConfig({
         "src/server/auth/password.ts",
         "src/server/auth/actor.ts",
         "src/server/auth/session.ts",
+        "src/server/services/ai-explain.ts",
       ],
       exclude: ["src/**/*.test.ts"],
       reporter: ["text", "json-summary"],

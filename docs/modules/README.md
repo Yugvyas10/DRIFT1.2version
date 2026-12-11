@@ -8,6 +8,7 @@ One document per package, each written and defended by the package owner. Every 
 | [report-schema](report-schema.md)       | P4                                                        |
 | [rules](rules.md)                       | P4                                                        |
 | [cli](cli.md)                           | P4                                                        |
+| [explainer](explainer.md)               | P4                                                        |
 | [github-action](github-action.md)       | P4                                                        |
 | [db](db.md)                             | P3                                                        |
 | [bench](bench.md)                       | P4                                                        |

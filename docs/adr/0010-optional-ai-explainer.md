@@ -1,6 +1,6 @@
 # ADR-0010: An optional AI explainer that never decides severity
 
-Status: Accepted (2026-12-11)
+Status: Accepted (2026-12-11); the "not the web app" part is replaced by [ADR-0012](0012-ai-explainer-in-web-app.md) once that is accepted
 Date: 2026-12-11
 Owner: P4 (classify/report presentation)
 

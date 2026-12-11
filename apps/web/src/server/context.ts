@@ -1,4 +1,5 @@
 import { createDb, type Db } from "@drift/db";
+import { createAnthropicExplainer } from "@drift/explainer";
 import {
   createLogger,
   createRedis,
@@ -14,6 +15,7 @@ import { createApi, runStarter, type Api } from "./api/handlers";
 import { authOptions as buildAuthOptions } from "./auth/options";
 import { sessionReader } from "./auth/session";
 import { createRateLimits } from "./rate-limit";
+import { redisExplanationCache, type AiExplainDeps } from "./services/ai-explain";
 
 /**
  * The live database client, Redis, object store, queue, session reader and API of this process. Everything else
@@ -68,6 +70,23 @@ export const authOptions = buildAuthOptions(db, {
 });
 
 export const githubEnabled = env.GITHUB_ID !== undefined;
+
+/**
+ * The "Explain with AI" button (ADR-0012): on only when ANTHROPIC_API_KEY is set. The key goes to the SDK and
+ * nowhere else; it is never logged.
+ */
+export const aiEnabled = env.ANTHROPIC_API_KEY !== undefined;
+export const ai: AiExplainDeps = {
+  explainer:
+    env.ANTHROPIC_API_KEY === undefined ? undefined : createAnthropicExplainer({ apiKey: env.ANTHROPIC_API_KEY }),
+  limits,
+  cache: redisExplanationCache(redis, (error) => {
+    log.warn({ err: describeError(error) }, "ai explanation cache skipped: redis unreachable");
+  }),
+  onFailure: (error) => {
+    log.warn({ reason: error.reason, status: error.status }, "ai explanation failed");
+  },
+};
 
 const runQueue: RunQueue = { enqueue: (job) => queue().enqueue(job), close: () => queue().close() };
 

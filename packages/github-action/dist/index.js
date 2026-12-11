@@ -73298,7 +73298,7 @@ function useColor() {
 // ../../node_modules/.pnpm/commander@15.0.0/node_modules/commander/index.js
 var program = new Command2();
 
-// ../cli/dist/ai-explainer.js
+// ../explainer/dist/explainer.js
 var AiExplanation = external_exports.object({
   summary: external_exports.string().describe("What changed and what it means for clients, in one to three sentences."),
   whoIsAffected: external_exports.string().describe("Which clients or calls are affected, from the operation, direction and location."),
