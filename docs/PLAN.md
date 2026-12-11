@@ -549,6 +549,7 @@ Versions are **checked and pinned at install time** in the milestone that introd
 | testcontainers 12.2.0 (generic containers), @playwright/test, @axe-core/playwright                                                                       | tests (web, worker, platform)     | Real services in integration tests; e2e and accessibility checks.                                                                                                      |
 | oasdiff (Docker image, pinned digest)                                                                                                                    | bench only                        | The baseline tool for comparison; never a runtime dependency.                                                                                                          |
 | Jaeger 2.21.0 (container, `tracing` profile, M6)                                                                                                         | infra (dev)                       | Local trace viewer for the OTel acceptance check.                                                                                                                      |
+| Impeccable 4.13.8 (agent skill, not an npm dependency; `.claude/skills/impeccable`, 2026-12-11)                                                          | web UI (dev tooling)              | Design guidance and design checks for the coding agent when it changes `apps/web`; product truth for it lives in `apps/web/PRODUCT.md`. Nothing ships in the app.      |
 
 ## 9. Risks
 
