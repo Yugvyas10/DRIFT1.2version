@@ -30,13 +30,16 @@ const STATUS_TEXT: Record<StageStatus, string> = {
   skipped: "skipped",
 };
 
-const STATUS_STYLE: Record<StageStatus, string> = {
-  pending: "border-border text-muted-foreground",
-  running: "border-risky/60 text-risky",
-  succeeded: "border-safe/50 text-safe",
-  failed: "border-breaking/60 text-breaking",
-  skipped: "border-border text-muted-foreground",
+/** The custody mark of each stage: an open ring while waiting, filled once its output is sealed. */
+const MARK_STYLE: Record<StageStatus, string> = {
+  pending: "border-rule bg-sheet text-ink-3",
+  running: "border-stamp bg-stamp-tint text-stamp motion-safe:animate-pulse",
+  succeeded: "border-stamp bg-stamp text-white",
+  failed: "border-breaking bg-breaking text-white",
+  skipped: "border-rule bg-hover text-ink-3",
 };
+
+const CONNECTION_TEXT = { live: "Live", reconnecting: "Reconnecting…", ended: "Ended" } as const;
 
 function describe(state: NodeState): string {
   if (state.status === "succeeded" && state.cached) return "cached";
@@ -69,11 +72,21 @@ export function RunCanvas({
   const [status, setStatus] = useState(runStatus);
   const [note, setNote] = useState<string | undefined>(live ? "Waiting for a worker…" : undefined);
   const [selected, setSelected] = useState<CanvasStageId>(initialSelected);
+  // The event stream's state, shown beside the rail: live, reconnecting (EventSource retries by itself), or ended.
+  const [connection, setConnection] = useState<"live" | "reconnecting" | "ended" | undefined>(
+    live ? "live" : undefined
+  );
   const tabs = useRef(new Map<CanvasStageId, HTMLButtonElement>());
 
   useEffect(() => {
     if (!live) return;
     const source = new EventSource(`/api/v1/runs/${encodeURIComponent(runId)}/events`);
+    source.onopen = () => {
+      setConnection("live");
+    };
+    source.onerror = () => {
+      setConnection(source.readyState === EventSource.CLOSED ? "ended" : "reconnecting");
+    };
     const update = (stage: EngineStageState["stage"], change: Partial<EngineStageState>) => {
       setStages((current) => {
         const known = current.some((row) => row.stage === stage);
@@ -113,12 +126,14 @@ export function RunCanvas({
             break;
           }
           source.close();
+          setConnection("ended");
           setStatus("failed");
           setNote(undefined);
           router.refresh();
           break;
         case "run.completed":
           source.close();
+          setConnection("ended");
           setStatus("complete");
           setNote(undefined);
           router.refresh();
@@ -162,18 +177,39 @@ export function RunCanvas({
 
   return (
     <section aria-labelledby="canvas-title" className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="canvas-title" className="font-semibold">
-          Pipeline
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="canvas-title" className="text-xl font-bold">
+          Chain of custody
         </h2>
-        <p role="status" className="text-sm text-muted-foreground" data-testid="canvas-note">
-          {note ?? ""}
+        <p className="flex items-center gap-3 text-sm text-ink-2">
+          <span role="status" data-testid="canvas-note">
+            {note ?? ""}
+          </span>
+          {connection !== undefined && (
+            <span
+              data-testid="canvas-connection"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                connection === "live"
+                  ? "border-stamp/40 text-stamp"
+                  : connection === "reconnecting"
+                    ? "border-risky-fill text-risky"
+                    : "border-rule text-ink-2"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${connection === "live" ? "bg-stamp motion-safe:animate-pulse" : connection === "reconnecting" ? "bg-risky-fill" : "bg-ink-3"}`}
+              />
+              {CONNECTION_TEXT[connection]}
+            </span>
+          )}
         </p>
       </div>
-      <div role="tablist" aria-label="Stages" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div role="tablist" aria-label="Stages" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-0">
         {CANVAS_STAGES.map((info, index) => {
           const state = states[info.id];
           const isSelected = selected === info.id;
+          const sealed = state.status === "succeeded";
           return (
             <button
               key={info.id}
@@ -196,16 +232,39 @@ export function RunCanvas({
               onKeyDown={(event) => {
                 onKeyDown(event, index);
               }}
-              className={`sheet-panel flex flex-col items-start gap-1 rounded-md border px-3 py-2 text-left text-sm transition ${STATUS_STYLE[state.status]} ${
-                isSelected ? "ring-2 ring-primary" : "hover:border-primary/50"
+              className={`group relative flex flex-col items-start gap-2 rounded-md border px-3 pt-3 pb-3 text-left text-sm transition-colors duration-150 ${
+                isSelected ? "border-stamp bg-paper shadow-lift" : "border-transparent hover:bg-hover"
               }`}
             >
-              <span className="text-xs text-muted-foreground">
-                {String(index + 1)}. <span className="font-semibold text-foreground">{info.title}</span>
+              {/* The connector to the next stage fills once this stage's output is sealed. */}
+              {index < CANVAS_STAGES.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-[1.625rem] left-12 hidden h-0.5 w-[calc(100%-2.25rem)] bg-rule lg:block"
+                >
+                  <span
+                    className={`block h-full origin-left bg-stamp transition-transform duration-500 ease-out ${sealed ? "scale-x-100" : "scale-x-0"}`}
+                  />
+                </span>
+              )}
+              <span
+                aria-hidden="true"
+                className={`relative grid size-7 place-items-center rounded-full border-[1.5px] font-mono text-xs font-semibold ${MARK_STYLE[state.status]}`}
+              >
+                {index + 1}
               </span>
-              <span data-testid="canvas-stage-state">
-                {describe(state)}
-                {state.durationMs !== undefined && ` · ${String(state.durationMs)} ms`}
+              <span className="font-semibold text-ink">{info.title}</span>
+              <span data-testid="canvas-stage-state" className="flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
+                {state.status === "succeeded" && state.cached ? (
+                  <span className="rounded-sm border border-stamp/50 bg-stamp-tint px-1 font-semibold text-stamp">
+                    reused
+                  </span>
+                ) : (
+                  <span className={state.status === "failed" ? "font-semibold text-breaking" : undefined}>
+                    {describe(state)}
+                  </span>
+                )}
+                {state.durationMs !== undefined && <span className="font-mono">{String(state.durationMs)} ms</span>}
               </span>
             </button>
           );
@@ -219,7 +278,7 @@ export function RunCanvas({
           aria-labelledby={`tab-${info.id}`}
           hidden={selected !== info.id}
           tabIndex={0}
-          className="sheet-panel p-5"
+          className="sheet-panel p-5 sm:p-6"
           data-testid="inspector"
         >
           {panels[info.id]}

@@ -10,6 +10,7 @@ import type { Permission } from "@/server/auth/permissions";
 import { authorize } from "@/server/auth/require-auth";
 import { db, startRun, store } from "@/server/context";
 import { HttpError, parse } from "@/server/http";
+import { loadExample } from "@/server/examples";
 import { pageUser } from "@/server/page";
 import { createKey, revokeKey } from "@/server/services/keys";
 import { acceptInvitation, changeRole, invite, removeMember } from "@/server/services/members";
@@ -206,17 +207,22 @@ function data(file: { name: string; text: string }, field: string): unknown {
  * the same as one started with `drift run`: the server stores each file under its SHA-256, then completes the run,
  * which checks the hashes from storage and queues it for the worker. Without a commit the run records NO_COMMIT,
  * which the pages show as "none". Together the files may be at most 25 MiB; larger ones go through `drift run`.
+ * With `example` set, the repository's example contracts are used instead of uploaded files (src/server/examples.ts).
  */
 export async function startRunAction(org: string, project: string, _: FormState, form: FormData): Promise<FormState> {
   let runId: string | undefined;
   const result = await attempt(async () => {
     const actor = await actorIn(org, "runs:write");
-    const base = await upload(form, "base");
-    const head = await upload(form, "head");
+    // "Use an example" runs the repository's example contracts instead of uploaded files (read on the server).
+    const exampleId = text(form, "example");
+    const example = exampleId === undefined ? undefined : await loadExample(exampleId);
+    if (exampleId !== undefined && !example) throw new HttpError(400, "Bad request", "example: unknown example");
+    const base = example ? example.base : await upload(form, "base");
+    const head = example ? example.head : await upload(form, "head");
     if (!base || !head) {
       throw new HttpError(400, "Bad request", "Choose both contracts: the old one (base) and the new one (head)");
     }
-    const traffic = await upload(form, "traffic");
+    const traffic = example ? example.traffic : await upload(form, "traffic");
     const total = [base, head, traffic].reduce((sum, file) => sum + (file ? Buffer.byteLength(file.text) : 0), 0);
     if (total > MAX_BROWSER_UPLOAD_BYTES) {
       throw new HttpError(

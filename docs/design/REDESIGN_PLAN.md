@@ -5,7 +5,16 @@ Status: proposal for review (2026-12-11). Phase 0 is done: tokens and global CSS
 checked in the new shell on a seeded DEMO organisation at 1440 px and 375 px (no sideways scroll), and the e2e
 and axe suites pass. Phase 1 (landing) is done: the page renders only generated data (§6.1 option b), checked at
 1440 px and 375 px. "Try a case" has the two Petstore pairs only, because the GitHub and Stripe pairs need fetched
-fixtures that CI does not have; adding them is a decision for the team. Phases 2 to 5 are still a plan.
+fixtures that CI does not have; adding them is a decision for the team. Phase 2 (demo path) is mostly built: New
+run with drop zones, a size meter, an Advanced disclosure and "Use an example" (the server reads `examples/`, so the
+example buttons start the run directly rather than fill the inputs); the run page's case header, gate stamp,
+custody rail and live / reconnecting / ended indicator, and a failure card naming the next step; change detail with
+the stamp, an evidence meter, exhibits with errors pinned to their payload lines, and `[` / `]` for the previous and
+next change; the diff with YAML colouring (a small tested tokenizer in `src/lib/yaml-tokens.ts`, not Shiki, so no
+new dependency), the changed line marked in its verdict ink, filter counts and a change navigator. Still open from
+§6.2–6.5: the View Transition into the canvas, elapsed time and per-stage output hashes on the rail, the inspector's
+before → after row, the changes `DataTable` with `j`/`k`, the suppress confirm dialog, and the diff's unified toggle,
+sticky headers, "show more context" and `j`/`k`. Phases 3 to 5 are still a plan.
 Scope: every route of `apps/web` (4 public pages, 12 signed-in screens) plus shared shell, components and motion.
 Inputs: `apps/web/PRODUCT.md`, `CLAUDE.md` hard rules, the current source, and screenshots of the public pages.
 

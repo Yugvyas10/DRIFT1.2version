@@ -25,6 +25,9 @@ test("New run: two contracts uploaded in the browser run on the worker like drif
   // A malformed commit is refused by the server (the browser's pattern check is bypassed here on purpose).
   await page.getByLabel("Old contract (base)").setInputFiles(petstore("v1.yaml"));
   await page.getByLabel("New contract (head)").setInputFiles(petstore("v2-breaking.yaml"));
+  await expect(page.getByText("v2-breaking.yaml")).toBeVisible();
+  // The commit, branch, fail-on and seed are folded away under "Advanced".
+  await page.getByText("Advanced: commit, branch, fail on, seed").click();
   await page.getByLabel(/^Commit/).evaluate((input) => {
     input.removeAttribute("pattern");
   });
@@ -47,6 +50,13 @@ test("New run: two contracts uploaded in the browser run on the worker like drif
   // It is listed like any other run, under the branch it was given.
   await page.goto(`/dashboard/${names.org}/${names.project}`);
   await expect(page.getByTestId("run").filter({ hasText: "from-the-browser" })).toHaveCount(1);
+
+  // "Use an example" starts a run on the repository's example contracts, read on the server, in one click.
+  await page.goto(`/dashboard/${names.org}/${names.project}/runs/new`);
+  await page.getByRole("button", { name: "Petstore, a breaking change, with recorded traffic" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${names.org}/${names.project}/runs/run_[0-9a-z]+$`));
+  await expect(page.getByTestId("run-status")).toHaveText("complete", { timeout: 30_000 });
+  await expect(page.getByTestId("gate")).toContainText("Gate failed");
 
   expect(errors).toEqual([]);
 });
