@@ -13,14 +13,31 @@ export interface Crumb {
   href?: string;
 }
 
-/** The violet spine: the mark, the organisation's sections, and who is signed in. */
-function Spine({ user, org, demo, live }: { user: { email: string }; org?: string; demo: boolean; live: boolean }) {
+/**
+ * The violet spine: the mark, the organisation's sections, and who is signed in. The phone menu leaves the mark
+ * out (`brand={false}`): the top bar above it already carries it.
+ */
+function Spine({
+  user,
+  org,
+  demo,
+  live,
+  brand = true,
+}: {
+  user: { email: string };
+  org?: string;
+  demo: boolean;
+  live: boolean;
+  brand?: boolean;
+}) {
   return (
     <div className="flex h-full flex-col gap-8 px-4 py-6">
-      <Link href="/dashboard" className="flex items-center gap-2.5 px-2 text-white focus-visible:outline-white">
-        <Logo className="size-8" tone="mono" spinning={live} />
-        <span className="font-wide text-lg font-extrabold tracking-wide">DRIFT</span>
-      </Link>
+      {brand && (
+        <Link href="/dashboard" className="flex items-center gap-2.5 px-2 text-white focus-visible:outline-white">
+          <Logo className="size-8" tone="mono" spinning={live} />
+          <span className="font-wide text-lg font-extrabold tracking-wide">DRIFT</span>
+        </Link>
+      )}
       {org !== undefined && (
         <div className="space-y-2">
           <p className="px-3 font-mono text-xs break-all text-stamp-tint/80">{org}</p>
@@ -110,7 +127,7 @@ export async function Shell({
         popover="auto"
         className="inset-x-0 top-14 bottom-0 m-0 h-auto w-full bg-stamp text-white backdrop:bg-ink/30 md:hidden"
       >
-        <Spine user={user} org={org} demo={demo} live={live} />
+        <Spine user={user} org={org} demo={demo} live={live} brand={false} />
       </div>
 
       <aside className="sticky top-0 hidden h-screen bg-stamp text-white md:block">

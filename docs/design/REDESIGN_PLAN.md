@@ -1,7 +1,9 @@
 # DRIFT web redesign plan: "Case file"
 
-Status: proposal for review (2026-12-11). Phase 0 has started: tokens and global CSS, the component library
-(`src/components/ui/`) and the shells; every other surface is still a plan.
+Status: proposal for review (2026-12-11). Phase 0 is done: tokens and global CSS, the component library
+(`src/components/ui/`), the shells, and the loading, error and not-found states. All 11 signed-in routes were
+checked in the new shell on a seeded DEMO organisation at 1440 px and 375 px (no sideways scroll), and the e2e
+and axe suites pass. Phases 1 to 5 are still a plan and wait on the open decisions in §11.
 Scope: every route of `apps/web` (4 public pages, 12 signed-in screens) plus shared shell, components and motion.
 Inputs: `apps/web/PRODUCT.md`, `CLAUDE.md` hard rules, the current source, and screenshots of the public pages.
 
