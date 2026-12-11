@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { env } from "@/env";
+import { throwIfPageFault } from "@/lib/e2e-faults";
 import type { Actor } from "./auth/actor";
 import type { Permission } from "./auth/permissions";
 import { authenticate, authorize } from "./auth/require-auth";
@@ -14,12 +15,15 @@ async function currentRequest(): Promise<Request> {
 
 /**
  * The signed-in user of a page or server action, checked against the database exactly as API requests are
- * (`authenticate`). Redirects to /login without one.
+ * (`authenticate`). Redirects to /login without one. In end-to-end tests only, a request can ask it to fail
+ * (`e2e-faults.ts`), which is how the error page is tested.
  */
 export async function pageUser(): Promise<{ userId: string; email: string; name: string | null }> {
+  const request = await currentRequest();
+  throwIfPageFault(env.DRIFT_E2E_FAULTS, request.headers.get("cookie"));
   let userId: string;
   try {
-    const identity = await authenticate(await currentRequest(), { db, session });
+    const identity = await authenticate(request, { db, session });
     if (identity.kind !== "user") redirect("/login");
     userId = identity.userId;
   } catch (error) {
