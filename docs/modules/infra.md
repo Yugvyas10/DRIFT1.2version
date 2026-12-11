@@ -82,6 +82,7 @@ Run the commands either in **Azure Cloud Shell** (Bash, in the browser: nothing 
    export S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
    export S3_ACCESS_KEY_ID=<R2 access key id>
    read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY   # optional: the "Explain with AI" button (ADR-0012)
+   read -rs GEMINI_API_KEY && export GEMINI_API_KEY         # or instead: the same button on Gemini's free tier
    ```
 
    Keep `AUTH_SECRET` in a password manager: every deploy needs the same value, and a new one signs everybody out.

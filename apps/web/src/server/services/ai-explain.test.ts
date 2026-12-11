@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { AI_MODEL, aiExplainerInput, ExplainerError, type AiResult, type Explainer } from "@drift/explainer";
+import {
+  AI_MODEL,
+  aiExplainerInput,
+  ExplainerError,
+  GEMINI_MODEL,
+  type AiResult,
+  type Explainer,
+  type ExplainerProvider,
+} from "@drift/explainer";
 import { Report, type ClassifiedChange } from "@drift/report-schema";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Actor } from "../auth/actor";
@@ -25,6 +33,9 @@ const answer: AiResult = {
   model: AI_MODEL,
   explanation: { summary: "s", whoIsAffected: "w", whatToDo: ["d"], evidenceNote: "e" },
 };
+
+/** A provider around a stand-in explain function. */
+const provider = (explain: Explainer): ExplainerProvider => ({ name: "Anthropic", model: AI_MODEL, explain });
 
 function memoryCache(): ExplanationCache & { entries: Map<string, AiResult> } {
   const entries = new Map<string, AiResult>();
@@ -63,32 +74,38 @@ describe("explainChange", () => {
   it("asks the explainer with the change's facts only, then caches the answer", async () => {
     const explainer = vi.fn<Explainer>().mockResolvedValue(answer);
     const cache = memoryCache();
-    expect(await explainChange({ explainer, limits: allow, cache }, user, change)).toEqual(answer);
+    expect(await explainChange({ explainer: provider(explainer), limits: allow, cache }, user, change)).toEqual(answer);
     expect(explainer).toHaveBeenCalledWith(aiExplainerInput(change));
     expect(JSON.stringify(explainer.mock.calls)).not.toContain("payload");
     expect(consume).toHaveBeenCalledWith("ai", "user:u1");
-    expect(cache.entries.get(explanationKey(change))).toEqual(answer);
+    expect(cache.entries.get(explanationKey(change, AI_MODEL))).toEqual(answer);
   });
 
   it("answers from the cache without a request or a rate-limit point", async () => {
     const explainer = vi.fn<Explainer>();
     const cache = memoryCache();
-    cache.entries.set(explanationKey(change), answer);
-    expect(await explainChange({ explainer, limits: allow, cache }, user, change)).toEqual(answer);
+    cache.entries.set(explanationKey(change, AI_MODEL), answer);
+    expect(await explainChange({ explainer: provider(explainer), limits: allow, cache }, user, change)).toEqual(answer);
     expect(explainer).not.toHaveBeenCalled();
     expect(consume).not.toHaveBeenCalled();
   });
 
   it("limits API keys by key", async () => {
     const key: Actor = { kind: "key", keyId: "k1", orgId: "o1", projectId: null, permissions: ["runs:read"] };
-    await explainChange({ explainer: () => Promise.resolve(answer), limits: allow, cache: memoryCache() }, key, change);
+    await explainChange(
+      { explainer: provider(() => Promise.resolve(answer)), limits: allow, cache: memoryCache() },
+      key,
+      change
+    );
     expect(consume).toHaveBeenCalledWith("ai", "key:k1");
   });
 
   it("stops at the rate limit before asking the model", async () => {
     const explainer = vi.fn<Explainer>();
     const limited: RateLimits = { consume: () => Promise.reject(tooManyRequests(60)) };
-    const error = await httpFailure(explainChange({ explainer, limits: limited, cache: memoryCache() }, user, change));
+    const error = await httpFailure(
+      explainChange({ explainer: provider(explainer), limits: limited, cache: memoryCache() }, user, change)
+    );
     expect(error.status).toBe(429);
     expect(explainer).not.toHaveBeenCalled();
   });
@@ -109,7 +126,11 @@ describe("explainChange", () => {
       const onFailure = vi.fn();
       const cache = memoryCache();
       const error = await httpFailure(
-        explainChange({ explainer: () => Promise.reject(failure), limits: allow, cache, onFailure }, user, change)
+        explainChange(
+          { explainer: provider(() => Promise.reject(failure)), limits: allow, cache, onFailure },
+          user,
+          change
+        )
       );
       expect(error.status).toBe(status);
       expect(error.detail).toMatch(message);
@@ -121,16 +142,20 @@ describe("explainChange", () => {
   it("lets errors that are not the explainer's through", async () => {
     const broken: Explainer = () => Promise.reject(new TypeError("bug"));
     await expect(
-      explainChange({ explainer: broken, limits: allow, cache: memoryCache() }, user, change)
+      explainChange({ explainer: provider(broken), limits: allow, cache: memoryCache() }, user, change)
     ).rejects.toThrow("bug");
   });
 });
 
 describe("explanationKey", () => {
   it("is stable for the same change and differs between changes", () => {
-    expect(explanationKey(change)).toBe(explanationKey(structuredClone(change)));
-    expect(explanationKey(change)).not.toBe(explanationKey(other));
-    expect(explanationKey(change)).toMatch(/^drift:ai:v1:[0-9a-f]{64}$/);
+    expect(explanationKey(change, AI_MODEL)).toBe(explanationKey(structuredClone(change), AI_MODEL));
+    expect(explanationKey(change, AI_MODEL)).not.toBe(explanationKey(other, AI_MODEL));
+    expect(explanationKey(change, AI_MODEL)).toMatch(/^drift:ai:v1:[0-9a-f]{64}$/);
+  });
+
+  it("differs between models, so switching provider never serves the other provider's answer", () => {
+    expect(explanationKey(change, AI_MODEL)).not.toBe(explanationKey(change, GEMINI_MODEL));
   });
 
   it("ignores what is never sent, such as sample bodies", () => {
@@ -140,7 +165,7 @@ describe("explanationKey", () => {
       ...change,
       evidence: { ...change.evidence, examples: [{ ...first, payload: { body: { different: true } } }] },
     } as ClassifiedChange;
-    expect(explanationKey(otherBody)).toBe(explanationKey(change));
+    expect(explanationKey(otherBody, AI_MODEL)).toBe(explanationKey(change, AI_MODEL));
   });
 });
 

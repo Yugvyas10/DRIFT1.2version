@@ -1,5 +1,5 @@
 import { createDb, type Db } from "@drift/db";
-import { createAnthropicExplainer } from "@drift/explainer";
+import { chooseExplainer } from "@drift/explainer";
 import {
   createLogger,
   createRedis,
@@ -72,13 +72,14 @@ export const authOptions = buildAuthOptions(db, {
 export const githubEnabled = env.GITHUB_ID !== undefined;
 
 /**
- * The "Explain with AI" button (ADR-0012): on only when ANTHROPIC_API_KEY is set. The key goes to the SDK and
- * nowhere else; it is never logged.
+ * The "Explain with AI" button (ADR-0012): on only when ANTHROPIC_API_KEY or GEMINI_API_KEY is set (Anthropic first).
+ * The key goes to the provider's SDK and nowhere else; it is never logged.
  */
-export const aiEnabled = env.ANTHROPIC_API_KEY !== undefined;
+const aiProvider = chooseExplainer({ anthropicApiKey: env.ANTHROPIC_API_KEY, geminiApiKey: env.GEMINI_API_KEY });
+/** Who the facts go to, for the note under the button. */
+export const aiProviderName = aiProvider?.name;
 export const ai: AiExplainDeps = {
-  explainer:
-    env.ANTHROPIC_API_KEY === undefined ? undefined : createAnthropicExplainer({ apiKey: env.ANTHROPIC_API_KEY }),
+  explainer: aiProvider,
   limits,
   cache: redisExplanationCache(redis, (error) => {
     log.warn({ err: describeError(error) }, "ai explanation cache skipped: redis unreachable");

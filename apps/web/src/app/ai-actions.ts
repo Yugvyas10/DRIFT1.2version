@@ -19,7 +19,7 @@ export interface AiExplainState {
  * The "Explain with AI" button on a change page (ADR-0012). Authenticated and authorised like every other action
  * (a session, then `runs:read` in the organisation, then the run must belong to the project in the URL), and the
  * change is read from the stored report, never from the form (the form's state and data are not used, so they are
- * not declared). Off unless the site has an ANTHROPIC_API_KEY.
+ * not declared). Off unless the site has an ANTHROPIC_API_KEY or a GEMINI_API_KEY.
  */
 export async function explainChangeAction(
   org: string,
