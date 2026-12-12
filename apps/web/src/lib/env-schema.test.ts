@@ -39,6 +39,12 @@ describe("parseWebEnv", () => {
     expect(parseWebEnv({ ...valid, ANTHROPIC_API_KEY: "sk-ant-test" }).ANTHROPIC_API_KEY).toBe("sk-ant-test");
   });
 
+  it("treats GEMINI_API_KEY the same way", () => {
+    expect(parseWebEnv(valid).GEMINI_API_KEY).toBeUndefined();
+    expect(parseWebEnv({ ...valid, GEMINI_API_KEY: "" }).GEMINI_API_KEY).toBeUndefined();
+    expect(parseWebEnv({ ...valid, GEMINI_API_KEY: "gemini-test" }).GEMINI_API_KEY).toBe("gemini-test");
+  });
+
   it("keeps an explicit NODE_ENV", () => {
     expect(parseWebEnv({ ...valid, NODE_ENV: "production" }).NODE_ENV).toBe("production");
   });

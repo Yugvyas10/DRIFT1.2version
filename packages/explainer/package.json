@@ -25,6 +25,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.19.0",
     "@drift/report-schema": "workspace:*",
+    "@google/genai": "3.8.0",
     "zod": "catalog:"
   },
   "devDependencies": {

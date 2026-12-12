@@ -8,8 +8,11 @@ import { z } from "zod";
  * engine, the report, the gate, the worker or the Action calls it.
  */
 
-/** The model the explainer asks (ADR-0010). */
+/** The model the Anthropic explainer asks (ADR-0010). */
 export const AI_MODEL = "claude-opus-5-5";
+
+/** The model the Gemini explainer asks (ADR-0012): one with a free tier on Google's Gemini API. */
+export const GEMINI_MODEL = "gemini-3.5-flash";
 
 /** What the model must answer: no severity field, so it cannot hand back a verdict. */
 export const AiExplanation = z.object({
@@ -87,7 +90,7 @@ export type ExplainerFailure =
  */
 export class ExplainerError extends Error {
   readonly reason: ExplainerFailure;
-  /** The HTTP status Anthropic answered with, for `api-error`. */
+  /** The HTTP status the provider answered with, for `api-error`. */
   readonly status: number | undefined;
   constructor(reason: ExplainerFailure, status?: number) {
     super(
@@ -106,6 +109,11 @@ export interface AiResult {
 }
 
 export type Explainer = (input: AiExplainerInput) => Promise<AiResult>;
+
+/** The user message both providers get: the facts, as JSON. */
+function factsMessage(input: AiExplainerInput): string {
+  return `Facts about the change (JSON):\n${JSON.stringify(input, null, 2)}`;
+}
 
 export interface AnthropicExplainerOptions {
   /**
@@ -134,7 +142,7 @@ export function createAnthropicExplainer(options: AnthropicExplainerOptions = {}
         fallbacks: "default",
         output_config: { effort: "medium", format: betaZodOutputFormat(AiExplanation) },
         system: AI_SYSTEM_PROMPT,
-        messages: [{ role: "user", content: `Facts about the change (JSON):\n${JSON.stringify(input, null, 2)}` }],
+        messages: [{ role: "user", content: factsMessage(input) }],
       });
     } catch (error) {
       if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -156,4 +164,101 @@ export function createAnthropicExplainer(options: AnthropicExplainerOptions = {}
     if (response.parsed_output === null) throw new ExplainerError("malformed");
     return { model: response.model, explanation: response.parsed_output };
   };
+}
+
+/**
+ * The answer schema as plain JSON Schema for Gemini's `responseJsonSchema`, which accepts a subset of JSON Schema
+ * and no `$schema` keyword.
+ */
+export function aiExplanationJsonSchema(): Record<string, unknown> {
+  const schema: Record<string, unknown> = { ...z.toJSONSchema(AiExplanation) };
+  delete schema.$schema;
+  return schema;
+}
+
+/** Finish reasons that mean Gemini would not answer, rather than that the answer broke. */
+const GEMINI_DECLINED = new Set(["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"]);
+
+export interface GeminiExplainerOptions {
+  /** A Gemini API key from Google AI Studio. The web app passes its validated `GEMINI_API_KEY`. */
+  apiKey: string;
+}
+
+/**
+ * The free alternative (ADR-0012): one `generateContent` request to Google's Gemini API with a JSON response schema,
+ * checked against {@link AiExplanation} before it is returned. Same input, prompt and answer shape as the Anthropic
+ * explainer, so the caller cannot tell them apart except by the model name. The SDK is imported on first use.
+ *
+ * On Google's free tier, what is sent may be used to improve Google's products; see ADR-0012.
+ */
+export function createGeminiExplainer(options: GeminiExplainerOptions): Explainer {
+  return async (input) => {
+    if (options.apiKey === "") throw new ExplainerError("no-credentials");
+    const { GoogleGenAI, ApiError } = await import("@google/genai");
+    let response;
+    try {
+      const client = new GoogleGenAI({ apiKey: options.apiKey });
+      response = await client.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: factsMessage(input),
+        config: {
+          systemInstruction: AI_SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          responseJsonSchema: aiExplanationJsonSchema(),
+        },
+      });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        // An invalid key is a 400 on the Gemini API, not a 401.
+        if (error.status === 401 || error.status === 403 || (error.status === 400 && /api key/i.test(error.message))) {
+          throw new ExplainerError("bad-credentials");
+        }
+        if (error.status === 429) throw new ExplainerError("rate-limited");
+        throw new ExplainerError("api-error", error.status);
+      }
+      // fetch raises a TypeError when the network or DNS fails.
+      if (error instanceof TypeError) throw new ExplainerError("unreachable");
+      throw error;
+    }
+    if (response.promptFeedback?.blockReason !== undefined) throw new ExplainerError("declined");
+    const finishReason = response.candidates?.[0]?.finishReason;
+    if (finishReason !== undefined && GEMINI_DECLINED.has(finishReason)) throw new ExplainerError("declined");
+    const text = response.text;
+    if (text === undefined) throw new ExplainerError("malformed");
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new ExplainerError("malformed");
+    }
+    const parsed = AiExplanation.safeParse(json);
+    if (!parsed.success) throw new ExplainerError("malformed");
+    return { model: response.modelVersion ?? GEMINI_MODEL, explanation: parsed.data };
+  };
+}
+
+/** A configured explainer and what the web app tells readers about it. */
+export interface ExplainerProvider {
+  /** Who the facts are sent to, for the privacy note on the page. */
+  name: "Anthropic" | "Google";
+  /** The model asked; part of the cache key, so switching provider never serves the other's answers. */
+  model: string;
+  explain: Explainer;
+}
+
+/**
+ * Picks the explainer from the keys a site has: Anthropic when `ANTHROPIC_API_KEY` is set, otherwise Gemini when
+ * `GEMINI_API_KEY` is set, otherwise none (the feature is off).
+ */
+export function chooseExplainer(keys: {
+  anthropicApiKey?: string;
+  geminiApiKey?: string;
+}): ExplainerProvider | undefined {
+  if (keys.anthropicApiKey !== undefined && keys.anthropicApiKey !== "") {
+    return { name: "Anthropic", model: AI_MODEL, explain: createAnthropicExplainer({ apiKey: keys.anthropicApiKey }) };
+  }
+  if (keys.geminiApiKey !== undefined && keys.geminiApiKey !== "") {
+    return { name: "Google", model: GEMINI_MODEL, explain: createGeminiExplainer({ apiKey: keys.geminiApiKey }) };
+  }
+  return undefined;
 }

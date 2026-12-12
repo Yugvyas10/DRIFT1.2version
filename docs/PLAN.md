@@ -499,7 +499,7 @@ Owners: P4 (App, bench), P3 (webhook → queue plumbing), P2 (App permissions, w
 
 Consumer blast radius (affected `clientId`s), migration guide in the PR comment, suggested non-breaking alternative, production drift monitoring, optional LLM explainer (grounded only in stored evidence, off by default, never decides severity).
 
-**Amended 2026-12-11 by P4:** the optional LLM explainer was started ahead of M8 for the end-semester review, as `drift explain <id> --ai` only ([ADR-0010](adr/0010-optional-ai-explainer.md)). Model-proposed samples for the Corpus stage are written up as [ADR-0011](adr/0011-model-proposed-evidence.md) (Proposed, not built). The explainer was then put on the web app's change page behind `ANTHROPIC_API_KEY` ([ADR-0012](adr/0012-ai-explainer-in-web-app.md), Proposed), as the quicker way to ship the model on the live site.
+**Amended 2026-12-11 by P4:** the optional LLM explainer was started ahead of M8 for the end-semester review, as `drift explain <id> --ai` only ([ADR-0010](adr/0010-optional-ai-explainer.md)). Model-proposed samples for the Corpus stage are written up as [ADR-0011](adr/0011-model-proposed-evidence.md) (Proposed, not built). The explainer was then put on the web app's change page behind `ANTHROPIC_API_KEY` ([ADR-0012](adr/0012-ai-explainer-in-web-app.md), Proposed), as the quicker way to ship the model on the live site. Google's Gemini API was then added as a free alternative provider behind `GEMINI_API_KEY` (same ADR).
 
 ### Cut line if time runs short
 
@@ -553,6 +553,7 @@ Versions are **checked and pinned at install time** in the milestone that introd
 | Jaeger 2.21.0 (container, `tracing` profile, M6)                                                                                                         | infra (dev)                       | Local trace viewer for the OTel acceptance check.                                                                                                                      |
 | Impeccable 4.13.8 (agent skill, not an npm dependency; `.claude/skills/impeccable`, 2026-12-11)                                                          | web UI (dev tooling)              | Design guidance and design checks for the coding agent when it changes `apps/web`; product truth for it lives in `apps/web/PRODUCT.md`. Nothing ships in the app.      |
 | @anthropic-ai/sdk 1.19.0 (2026-12-11)                                                                                                                    | explainer (used by cli, web)      | Official SDK for the opt-in AI explainer (ADR-0010, ADR-0012); loaded only on request, never by the engine, worker or Action.                                          |
+| @google/genai 3.8.0 (2026-12-11)                                                                                                                         | explainer (used by web)           | Official Gemini SDK for the explainer's free provider (ADR-0012); loaded only on request, when GEMINI_API_KEY is set.                                                  |
 
 ## 9. Risks
 

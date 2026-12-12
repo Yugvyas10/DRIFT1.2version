@@ -9,7 +9,14 @@ import { Notice } from "@/components/ui/misc";
  * The "Explain with AI" panel of a change page (ADR-0012). Nothing is sent until the reader presses the button. The
  * answer is shown under a heading that names the model and says it is not part of the verdict.
  */
-export function AiExplain({ action }: { action: (state: AiExplainState, form: FormData) => Promise<AiExplainState> }) {
+export function AiExplain({
+  action,
+  provider,
+}: {
+  action: (state: AiExplainState, form: FormData) => Promise<AiExplainState>;
+  /** Who the facts are sent to, named in the privacy note. */
+  provider: string;
+}) {
   const [state, formAction, pending] = useActionState(action, {});
   const result = state.result;
   return (
@@ -28,7 +35,7 @@ export function AiExplain({ action }: { action: (state: AiExplainState, form: Fo
       </div>
       {result === undefined && (
         <p className="text-ink-2">
-          Sends this change&apos;s description, rule and evidence counts to Anthropic, never a sample body. The label
+          Sends this change&apos;s description, rule and evidence counts to {provider}, never a sample body. The label
           above is the engine&apos;s and does not change.
         </p>
       )}

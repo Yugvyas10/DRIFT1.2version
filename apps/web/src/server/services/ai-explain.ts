@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import {
-  AI_MODEL,
   AiExplanation,
   aiExplainerInput,
   ExplainerError,
   type AiResult,
-  type Explainer,
+  type ExplainerProvider,
 } from "@drift/explainer";
 import type { ClassifiedChange } from "@drift/report-schema";
 import { z } from "zod";
@@ -70,17 +69,20 @@ export function redisExplanationCache(
   };
 }
 
-/** The cache key: a hash of exactly what the model is asked, so a change that is the same explains the same. */
-export function explanationKey(change: ClassifiedChange): string {
+/**
+ * The cache key: a hash of exactly what the model is asked and which model is asked, so a change that is the same
+ * explains the same, and switching provider never serves the other provider's answers.
+ */
+export function explanationKey(change: ClassifiedChange, model: string): string {
   const hash = createHash("sha256")
-    .update(JSON.stringify({ model: AI_MODEL, input: aiExplainerInput(change) }))
+    .update(JSON.stringify({ model, input: aiExplainerInput(change) }))
     .digest("hex");
   return `drift:ai:v1:${hash}`;
 }
 
 export interface AiExplainDeps {
-  /** Undefined when the site has no ANTHROPIC_API_KEY: the feature is off. */
-  explainer: Explainer | undefined;
+  /** Undefined when the site has neither ANTHROPIC_API_KEY nor GEMINI_API_KEY: the feature is off. */
+  explainer: ExplainerProvider | undefined;
   limits: RateLimits;
   cache: ExplanationCache;
   /** Told about failures an operator should fix (refused credentials, the API's errors). Never given a secret. */
@@ -111,13 +113,13 @@ function readerError(error: ExplainerError): HttpError {
  */
 export async function explainChange(deps: AiExplainDeps, actor: Actor, change: ClassifiedChange): Promise<AiResult> {
   if (deps.explainer === undefined) throw aiUnavailable();
-  const key = explanationKey(change);
+  const key = explanationKey(change, deps.explainer.model);
   const cached = await deps.cache.get(key);
   if (cached !== undefined) return cached;
   await deps.limits.consume("ai", actor.kind === "user" ? `user:${actor.userId}` : `key:${actor.keyId}`);
   let result: AiResult;
   try {
-    result = await deps.explainer(aiExplainerInput(change));
+    result = await deps.explainer.explain(aiExplainerInput(change));
   } catch (error) {
     if (!(error instanceof ExplainerError)) throw error;
     deps.onFailure?.(error);

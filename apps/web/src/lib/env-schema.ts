@@ -39,6 +39,11 @@ const WebEnvSchema = z
      * not shown and nothing is ever sent to Anthropic.
      */
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    /**
+     * Google Gemini API key (AI Studio), the free alternative for the same button (ADR-0012). Used only when
+     * ANTHROPIC_API_KEY is unset. On Google's free tier, what is sent may be used to improve Google's products.
+     */
+    GEMINI_API_KEY: z.string().min(1).optional(),
     /** TEST-ONLY: lets the Playwright suite make a page fail (`e2e-faults.ts`). Refused unless APP_URL is local. */
     DRIFT_E2E_FAULTS: z
       .enum(["0", "1"], { error: "DRIFT_E2E_FAULTS must be 0 or 1" })

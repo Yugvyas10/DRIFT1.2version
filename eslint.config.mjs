@@ -86,6 +86,7 @@ export default defineConfig(
                 "@drift/web",
                 "@drift/worker",
                 "@anthropic-ai/*",
+                "@google/genai",
               ],
               message: "packages/core may depend only on @drift/report-schema and @drift/rules (PLAN §3.2).",
             },

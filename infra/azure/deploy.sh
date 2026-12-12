@@ -12,8 +12,8 @@
 # Settings come from the environment, never from arguments (which other users of the machine could see):
 #   required  DATABASE_URL, AUTH_SECRET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
 #   optional  IMAGE_PREFIX (default ghcr.io/<repository owner>), GHCR_USERNAME + GHCR_TOKEN (private images),
-#             GITHUB_ID + GITHUB_SECRET (GitHub sign-in), ANTHROPIC_API_KEY (the "Explain with AI" button,
-#             ADR-0012), NAME_PREFIX (default drift)
+#             GITHUB_ID + GITHUB_SECRET (GitHub sign-in), ANTHROPIC_API_KEY or GEMINI_API_KEY (the "Explain
+#             with AI" button, ADR-0012; Anthropic is used when both are set), NAME_PREFIX (default drift)
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -60,6 +60,7 @@ values = {
     "githubId": env.get("GITHUB_ID", ""),
     "githubSecret": env.get("GITHUB_SECRET", ""),
     "anthropicApiKey": env.get("ANTHROPIC_API_KEY", ""),
+    "geminiApiKey": env.get("GEMINI_API_KEY", ""),
 }
 document = {
     "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",

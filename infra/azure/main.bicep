@@ -65,6 +65,10 @@ param githubSecret string = ''
 @secure()
 param anthropicApiKey string = ''
 
+@description('Google Gemini API key, the free alternative for the same button (ADR-0012); used when anthropicApiKey is empty.')
+@secure()
+param geminiApiKey string = ''
+
 @description('Log Analytics daily ingestion cap in GB. 5 GB a month is free; this keeps a runaway log well below it.')
 param logDailyCapGb string = '0.15'
 
@@ -82,6 +86,8 @@ var registrySecrets = empty(registryUsername) ? [] : [{ name: 'registry-password
 var githubSecrets = empty(githubId) ? [] : [{ name: 'github-secret', value: githubSecret }]
 var anthropicSecrets = empty(anthropicApiKey) ? [] : [{ name: 'anthropic-api-key', value: anthropicApiKey }]
 var anthropicEnv = empty(anthropicApiKey) ? [] : [{ name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }]
+var geminiSecrets = empty(geminiApiKey) ? [] : [{ name: 'gemini-api-key', value: geminiApiKey }]
+var geminiEnv = empty(geminiApiKey) ? [] : [{ name: 'GEMINI_API_KEY', secretRef: 'gemini-api-key' }]
 var githubEnv = empty(githubId)
   ? []
   : [
@@ -197,7 +203,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
         ],
         registrySecrets,
         githubSecrets,
-        anthropicSecrets
+        anthropicSecrets,
+        geminiSecrets
       )
       registries: registries
     }
@@ -208,7 +215,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
           name: 'web'
           image: platformImage
           command: ['/app/infra/container/web.sh']
-          env: concat(sharedEnv, githubEnv, anthropicEnv, [
+          env: concat(sharedEnv, githubEnv, anthropicEnv, geminiEnv, [
             { name: 'APP_URL', value: appUrl }
             { name: 'AUTH_SECRET', secretRef: 'auth-secret' }
           ])
